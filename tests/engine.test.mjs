@@ -241,6 +241,8 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   near('grader coverage 0 → keep = no grader', effGrading(sh, 0).keep, 1, 1e-9);
   near('grader coverage 0.5 → rrExtra half way 0.3 → 1.0', effGrading(sh, 0.5).rrExtra, 0.65, 1e-9);
   near('grader coverage 1 → unchanged', effGrading(sh, 1).snowClear, sh.snowClear, 0);
+  const p2 = GRADING.find(g => g.id === 'plow2'), tw = GRADING.find(g => g.id === 'twice');
+  near('grader shortage on full winter program falls back to twice per shift (c = 0)', effGrading(p2, 0, tw).snowClear, tw.snowClear, 1e-9);
   near('coal in-situ 1.30 (user), SME swell factor 1.35', MATS.find(m => m.id === 'coal').digTm3, 1.30, 0);
 }
 

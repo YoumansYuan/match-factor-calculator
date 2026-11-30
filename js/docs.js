@@ -1,5 +1,5 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300620';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300620';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300623';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300623';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -268,9 +268,11 @@ road bladed per grader hour = 8 km/h × 0.8 / passes              (Thompson, SME
 hours to blade the whole haul road = road length / road bladed per hour
 graders needed = hours per blading / interval / (85 % availability × share of grader time on the haul road, default 75 %)
    interval: once per shift = shift operating hours; twice = half; dedicated 4 h; grader + plow 3 h; full winter program 2 h
-coverage c = min(1, graders you have / graders needed)   →  effect = No grader + c × (program − No grader)
+too few graders: base = the most demanding lower program they can run in full (at worst No grader)
+   c = (grader hours you have − hours the base needs) / (hours the chosen program needs − hours the base needs)
+   effect = base + c × (chosen program − base)      → more graders or a lighter program never makes the road worse
 check: Long (1968, in SME 10.6) — one grader and one water truck per 45,000 t·km of daily haulage</div>
-<p>Grader models: CAT 14M, 16M, 18M and 24M — the number is the moldboard length in feet (4.3, 4.9, 5.5, 7.3 m). Leave the number of graders blank to use the recommended number. Too few graders do only part of the program, so the road keeps more of the wet, mud, snow and break-up penalty and the rut/spillage RR of an unmaintained road. Thompson notes that grader productivity also drops once the road is rough (RDS &gt; 45, ≈ 3 % RR); that second-order effect is not modelled.</p>`),
+<p>Grader models: CAT 14M, 16M, 18M and 24M — the number is the moldboard length in feet (4.3, 4.9, 5.5, 7.3 m). Leave the number of graders blank to use the recommended number. Too few graders fall back to the best program they can keep up with, so the road keeps more of the wet, mud, snow and break-up penalty and the rut/spillage RR of an unmaintained road. Thompson notes that grader productivity also drops once the road is rough (RDS &gt; 45, ≈ 3 % RR); that second-order effect is not modelled.</p>`),
 S('fuel', '11. Fuel and CO₂', `<div class="eq">fuel (L/h) = P × β × ρ / γ      β = 0.268 kg/kW·h, γ = 0.85 kg/L      (MIME 333 formula sheet)
 ρ (load factor) while hauling = wheel power / (drivetrain efficiency × available net power), from the simulation
 ρ while idling / spotting / dumping / retarding = idle load factor;   excavators: ρ from the equipment table

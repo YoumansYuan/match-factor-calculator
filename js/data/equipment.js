@@ -522,9 +522,9 @@ export const GRADERS = [
 // 0.75 km of road maintained per grader operating hour; CAT Handbook grader production: effective blade = blade × cos(blade
 // angle) − 0.6 m overlap. Road width: Thompson Table 10.6-1, two lanes = 3.5 × width of the widest truck.
 export const GRADER_ASSUME = { speedKmh: 8, eff: 0.8, angleDeg: 30, overlapM: 0.6, availability: 0.85, laneFactor: 3.5, tkmPerGrader: 45000 };
-// Grader effect after a grader shortage: coverage c (0–1) of the program's blading is done; the rest behaves like 'No grader'.
-export function effGrading(g, coverage = 1) {
-  const c = Math.max(0, Math.min(1, coverage ?? 1)), n = GRADING[0];
+// Grader effect after a grader shortage: the fleet fully runs a lower program (base) and c (0–1) of the step up to the chosen one.
+export function effGrading(g, coverage = 1, base = GRADING[0]) {
+  const c = Math.max(0, Math.min(1, coverage ?? 1)), n = base || GRADING[0];
   if (!g || c >= 1) return g;
   const mix = k => n[k] + c * ((g[k] ?? n[k]) - n[k]);
   return { ...g, keep: mix('keep'), rrExtra: mix('rrExtra'), snowClear: mix('snowClear'), coverage: c };

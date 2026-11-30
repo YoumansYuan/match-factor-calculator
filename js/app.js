@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300620';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300620';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300620';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300620';
-import { renderEquipment, renderMethod } from './docs.js?v=202611300620';
-import { initVisual, updateVisual } from './visual.js?v=202611300620';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300620';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300620';
-import { CLIMATE } from './data/equipment.js?v=202611300620';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300623';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300623';
+import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300623';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300623';
+import { renderEquipment, renderMethod } from './docs.js?v=202611300623';
+import { initVisual, updateVisual } from './visual.js?v=202611300623';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300623';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300623';
+import { CLIMATE } from './data/equipment.js?v=202611300623';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -273,7 +273,8 @@ function graderPlan() {
   const hPerBlading = roadKm / kmPerH;
   let shiftOpH = 11;
   try { shiftOpH = siteConditions(s.site, s.ops).operatingH || 11; } catch (e) { /* default */ }
-  const interval = prog.intervalH === 'shift' ? shiftOpH : prog.intervalH === 'half' ? shiftOpH / 2 : +prog.intervalH || 0;
+  const intervalOf = g => g.intervalH === 'shift' ? shiftOpH : g.intervalH === 'half' ? shiftOpH / 2 : +g.intervalH || 0;
+  const interval = intervalOf(prog);
   const share = Math.max(0.05, Math.min(1, (+s.site.graderRoadSharePct || 75) / 100));
   const needH = interval > 0 ? hPerBlading / interval : 0;    // grader hours needed per operating hour
   const perGrader = A.availability * share;                 // haul-road hours one grader gives per operating hour
@@ -281,8 +282,16 @@ function graderPlan() {
   const recommend = needH > 0 ? Math.max(1, Math.ceil(need - 1e-9)) : 0;
   const countSet = s.site.graderCount !== '' && s.site.graderCount != null;
   const count = countSet ? Math.max(0, +s.site.graderCount || 0) : recommend;
-  const coverage = needH > 0 ? Math.min(1, count * perGrader / needH) : 1;
-  return { prog, gm, roadKm, widest, widthM, autoW, effBlade, passes, kmPerH, hPerBlading, interval, share, need, recommend, count, countSet, coverage };
+  // too few graders for the chosen program: the crew runs the best program it can do in full, plus part of the step up
+  const availH = count * perGrader, pi = GRADING.indexOf(prog);
+  const needOf = g => { const iv = intervalOf(g); return iv > 0 ? hPerBlading / iv : 0; };
+  let base = GRADING[0], coverage = 1;
+  if (needH > 0 && availH < needH) {
+    for (let i = 0; i < pi; i++) if (needOf(GRADING[i]) <= availH + 1e-9) base = GRADING[i];
+    const nb = needOf(base);
+    coverage = Math.max(0, Math.min(1, (availH - nb) / (needH - nb)));
+  }
+  return { prog, base, gm, roadKm, widest, widthM, autoW, effBlade, passes, kmPerH, hPerBlading, interval, share, need, recommend, count, countSet, coverage };
 }
 let gPlan = null;
 function graderText(r = result) {
@@ -290,7 +299,7 @@ function graderText(r = result) {
   const tkm = r && r.prod ? r.prod.dayT * g.roadKm : 0;
   const head = `${esc(g.gm.name)}: ${g.passes} pass${g.passes > 1 ? 'es' : ''} across a ${fmt('len', g.widthM, 0)} ${unit('len')} running surface${+state.site.roadWidthM > 0 ? '' : ` (3.5 × widest truck ${fmt('len', g.widest, 1)} ${unit('len')})`} → ${fmt('len', g.kmPerH * 1000, 0)} ${unit('len')} of road per hour; whole ${fmt('len', g.roadKm * 1000, 0)} ${unit('len')} haul road = ${g.hPerBlading.toFixed(1)} h.`;
   if (!g.interval) return `${head} No grading program selected.`;
-  const cov = g.coverage < 0.995 ? ` <b class="warn-t">Only ${Math.round(g.coverage * 100)} % of the program gets done</b> — the road behaves part-way towards "No grader" (more RR, less snow cleared).` : ' The program is fully covered.';
+  const cov = g.coverage < 0.995 ? ` <b class="warn-t">Not enough graders for this program</b> — they can fully run "${esc(g.base.name)}" and ${Math.round(g.coverage * 100)} % of the step up to "${esc(g.prog.name)}", so the road is in between (more RR, less snow cleared than planned).` : ' The program is fully covered.';
   return `${head}<br>"${esc(g.prog.name)}" needs <b>${g.need.toFixed(2)} graders</b> (blade the road every ${g.interval.toFixed(1)} h; ${Math.round(GRADER_ASSUME.availability * 100)} % availability, ${Math.round(g.share * 100)} % of grader time on the haul road) → <b>recommended ${g.recommend}</b>. ${g.countSet ? `You have ${g.count}.` : `Using ${g.count} (leave blank = recommended).`}${cov}${tkm > 0 ? `<br><small>Check: Long (1968) — 1 grader + water truck per 45,000 t·km of daily haulage → ${(tkm / GRADER_ASSUME.tkmPerGrader).toFixed(1)} for ${Math.round(tkm).toLocaleString('en-US')} t·km/day.</small>` : ''}`;
 }
 
@@ -298,7 +307,7 @@ function toEngineInput(siteIn = null, main = !siteIn) {
   const s = state;
   if (!s.site.date) s.site.date = todayISO();
   if (!gPlan) gPlan = graderPlan();
-  siteIn = { ...(siteIn || s.site), graderCoverage: gPlan.coverage };
+  siteIn = { ...(siteIn || s.site), graderCoverage: gPlan.coverage, graderBaseId: gPlan.base.id };
   const c = siteConditions(siteIn, s.ops);
   const cap = c.capKmh || Infinity;
   const site = { ...siteIn, tempC: c.tempC, speedLimitKmh: Math.min(+s.site.speedLimitKmh || Infinity, cap), downhillLimitKmh: Math.min(+s.site.downhillLimitKmh || Infinity, cap) };
