@@ -1,9 +1,9 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202611300424';
-import { hToClock } from './conditions.js?v=202611300424';
-import { byId } from './engine.js?v=202611300424';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202611300424';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202611300527';
+import { hToClock } from './conditions.js?v=202611300527';
+import { byId } from './engine.js?v=202611300527';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202611300527';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -439,7 +439,9 @@ function renderPop() {
       </div>
       <p class="note" id="pop-live">${matNote()}<br>${api.targetText()}</p>
       ${slider('material.fill', st.material.fill, mat ? mat.fill : 0.9, 50, 120, 'Bucket fill factor (all excavators)', 'How full a bucket gets in this material. An excavator can override this in its own settings.')}
-      <label class="check"><input type="checkbox" data-bind="material.frozen"> Frozen or cemented (buckets fill less, digging is slower)</label>
+      <div class="grid g2"><label class="check"><input type="checkbox" data-bind="material.frostOn"> Frost effect (frozen dig face in winter)</label>
+      <label>Moisture content <span class="u">% of dry weight</span><input type="number" step="0.1" min="0" data-bind="material.moisturePct" placeholder="0 = dry"></label></div>
+      <p class="note" id="pop-frost">${api.frostText()}</p>
       <p class="note">${mat ? esc(mat.src) : ''}</p>`;
   } else if (kind === 'road') {
     title.textContent = 'Site & haul road';
@@ -515,6 +517,7 @@ function roadNote() {
 function refreshPopLive() {
   const el = document.getElementById('pop-live'); if (!el || !popCtx) return;
   const k = popCtx.split(':')[0];
+  const pf = document.getElementById('pop-frost'); if (pf) pf.innerHTML = api.frostText();
   el.innerHTML = k === 'loader' ? setupNote(+popCtx.split(':')[1]) : k === 'material' ? matNote() + `<br>${api.targetText()}` : k === 'road' ? roadNote() : k === 'shift' ? api.waterfallHTML(api.waterfall()) : el.innerHTML;
 }
 function openPop(ctx) { popCtx = ctx; renderPop(); }

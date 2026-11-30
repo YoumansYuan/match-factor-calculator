@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { matchFactor, passCount, steadySpeed, computeScenario, buildSegments, interp, matchPair } from '../js/engine.js';
 import { TRUCKS, LOADERS, MATERIALS, looseOf } from '../js/data/equipment.js';
 import { solar, darkHours, waterTruckStatus, siteConditions, clockToH } from '../js/conditions.js';
-import { resolveRoad, setupFactor, loaderCycleS } from '../js/engine.js';
+import { resolveRoad, setupFactor, loaderCycleS, frostEffect } from '../js/engine.js';
+import { frostMaterial, frostSeries, monthsFrom, climateMonth, dayMix, kersten } from '../js/season.js';
 
 let fails = 0;
 const near = (name, got, exp, tol) => {
@@ -180,6 +181,31 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   near('4100XPC AC-90 → 980E-5: 5 passes', p9.n, 5, 0);
   const g = TRUCKS.find(t => t.id === 'kom930e5');
   near('930E-5 generated retarding at 30 km/h = 4026 kW / v', g.retarder.find(r => r[0] === 30)[1], 4026 / (30 / 3.6) / 9.81, 0.01);
+}
+
+// Frozen ground (modified Berggren / Stefan) and spring break-up
+{
+  const fm = frostMaterial(2.1, 9.4);
+  near('till 9.4 % moisture: dry density 1.92 t/m³', fm.dry / 1000, 2.1 / 1.094, 1e-6);
+  near('… saturation ≈ 62 % (Gs 2.70)', fm.sat, 0.624, 0.005);
+  near('… ice bonding (Sr − 0.2)/0.6 ≈ 0.71', fm.strength, 0.707, 0.005);
+  near('Kersten worked example: frozen silt, 100 lb/ft³, 15 % → 0.8 BTU/h·ft·°F (silt-clay form)', (0.01 * 10 ** 2.2 + 0.085 * 10 ** 0.8 * 15) * 0.0833, 0.80, 0.02);
+  near('dry material → no bonding', frostMaterial(2.1, 0).strength, 0, 0);
+  const months = monthsFrom('2026-09-01', '2027-08-31', 12);
+  const fr = frostSeries(months, (y, m) => climateMonth(m, 0).tmean, fm);
+  const mar = fr[6], apr = fr[7], jul = fr[10];
+  near('typical year: dig-face frost ≈ 2 m by March', mar.digM, 2.0, 0.4);
+  near('… thawed out by late summer', fr[11].digM, 0, 0.05);
+  near('… road break-up mostly in April (days)', apr.breakupDays, 26, 8);
+  near('… no break-up in July', jul.breakupDays, 0, 0);
+  const fe = frostEffect({ setup: 'bench', benchHeightM: 4 }, { frostDepthM: 2, frostStrength: fm.strength }, {});
+  near('2 m frost on a 4 m bench → 50 % frozen', fe.share, 0.5, 1e-9);
+  near('… cycle × (1 + 0.25 × 0.5 × 0.71)', fe.cycleMult, 1 + 0.25 * 0.5 * fm.strength, 1e-9);
+  near('… fill × (1 − 0.15 × 0.5 × 0.71)', fe.fillMult, 1 - 0.15 * 0.5 * fm.strength, 1e-9);
+  near('no frost depth → no effect', frostEffect({ setup: 'bench', benchHeightM: 4 }, { frostDepthM: 0, frostStrength: 1 }, {}).cycleMult, 1, 0);
+  const mix = dayMix(climateMonth(3, 0), 30, 20), thaw = mix.find(t => t.key === 'thaw');
+  near('break-up days enter the April day mix', thaw ? thaw.days : 0, 20, 1e-6);
+  near('… and the day mix still sums to the month', mix.reduce((a, t) => a + t.days, 0), 30, 1e-6);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

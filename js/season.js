@@ -6,7 +6,7 @@
 // The cautious ↔ optimistic slider moves every monthly value from its median (P50) towards the value of a
 // 1-in-10 bad year (P90 of snow/rain days, P10 of temperature) or a 1-in-10 good year (the opposite).
 // Values never go outside the range seen in the station's own records.
-import { CLIMATE } from './data/equipment.js?v=202611300424';
+import { CLIMATE } from './data/equipment.js?v=202611300527';
 
 export const LAPSE_C_PER_M = 0.006; // standard environmental lapse rate, °C per m of elevation
 export const CLIMATE_KEYS = ['tmean', 'pr02', 'sn02', 'sn5', 'sog1', 'fog'];
@@ -43,7 +43,7 @@ export function levelLabel(level) {
 }
 
 // Split the days of a month into day types. Each type sets the sky (visibility) and the road surface.
-export function dayMix(c, days) {
+export function dayMix(c, days, breakup = 0) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const snow = clamp(c.sn02, 0, days);
   const heavy = clamp(c.sn5, 0, snow), light = snow - heavy;
@@ -54,14 +54,19 @@ export function dayMix(c, days) {
   // dense fog comes on days without precipitation; its road is packed snow when most dry days are
   const fog = clamp(c.fog || 0, 0, dryAll);
   const packedShare = dryAll > 0 ? packedAll / dryAll : 0;
-  const packed = packedAll * (1 - (dryAll > 0 ? fog / dryAll : 0));
+  let packed = packedAll * (1 - (dryAll > 0 ? fog / dryAll : 0));
+  // spring break-up (thawing rock-fill road with a soft wearing course) takes days from the dry and snow-packed days
+  let dry = dryAll - fog - packed;
+  const brk = clamp(breakup, 0, dry + packed);
+  if (brk > 0) { const f = 1 - brk / (dry + packed); dry *= f; packed *= f; }
   const T = [
     { key: 'fog', label: 'Dense fog', skyId: 'fog', surfaceId: packedShare > 0.5 ? 'packedsnow' : 'dry', days: fog },
     { key: 'heavy', label: 'Heavy snow (storm ≥ 5 cm)', skyId: 'snowing', surfaceId: 'loosesnow', days: heavy },
     { key: 'light', label: 'Light snowfall', skyId: 'overcast', surfaceId: 'packedsnow', days: light },
     { key: 'rain', label: 'Rain', skyId: 'rain', surfaceId: 'wet', days: rain },
     { key: 'packed', label: 'Dry, snow-packed road', skyId: 'clear', surfaceId: 'packedsnow', days: packed },
-    { key: 'dry', label: 'Dry', skyId: 'clear', surfaceId: 'dry', days: dryAll - fog - packed },
+    { key: 'thaw', label: 'Spring break-up (road thawing)', skyId: 'overcast', surfaceId: 'thaw', days: brk },
+    { key: 'dry', label: 'Dry', skyId: 'clear', surfaceId: 'dry', days: dry },
   ];
   return T.filter(t => t.days > 1e-6).map(t => ({ ...t, share: t.days / days }));
 }
@@ -88,19 +93,22 @@ export function monthsFrom(startISO, endISO, maxMonths = 36) {
 
 // Run the schedule. dayTonnes(type, month) must return tonnes per working day for that day type.
 // Returns month rows with tonnes, cumulative tonnes and (if a target is given) the finish date.
-export function runSchedule({ start, end, level = 0, overrides = {}, targetT = 0, workFrac = 1, elevM, dayTonnes, climate = CLIMATE }) {
+export function runSchedule({ start, end, level = 0, overrides = {}, targetT = 0, workFrac = 1, elevM, dayTonnes, climate = CLIMATE, frostMat = null, frost = true }) {
   const months = monthsFrom(start, end, end ? 60 : 36);
   const tAdj = elevM != null && isFinite(elevM) ? -LAPSE_C_PER_M * (elevM - climate.elevM) : 0;
   const rows = []; let cum = 0, finish = null;
-  for (const mo of months) {
+  // frozen dig face (only with a moisture content) and road break-up (always) from the same monthly temperatures
+  const fr = frost ? frostSeries(months, (y, m) => climateMonth(m, level, overrides, climate).tmean + tAdj, frostMat) : [];
+  for (const [i, mo] of months.entries()) {
     const c = climateMonth(mo.m, level, overrides, climate);
     const tempC = c.tmean + tAdj;
-    const mix = dayMix(c, mo.dim);
-    const types = mix.map(t => ({ ...t, dayT: dayTonnes(t, { ...mo, tempC }) }));
+    const f = fr[i] || { digM: 0, roadM: 0, breakupDays: 0, days: mo.days };
+    const mix = dayMix(c, mo.dim, f.days ? f.breakupDays / f.days * mo.dim : 0);
+    const types = mix.map(t => ({ ...t, dayT: dayTonnes(t, { ...mo, tempC, frostDepthM: f.digM }) }));
     const perDay = types.reduce((s, t) => s + t.share * t.dayT, 0);
     const workDays = mo.days * workFrac;
     const monthT = perDay * workDays;
-    const row = { ...mo, c, tempC, types, perDay, workDays, monthT, cumStart: cum };
+    const row = { ...mo, c, tempC, types, perDay, workDays, monthT, cumStart: cum, frost: f };
     if (!finish && targetT > 0 && cum + monthT >= targetT && perDay > 0) {
       const needDays = (targetT - cum) / (perDay * workFrac); // calendar days into this month
       const d = new Date(Date.UTC(mo.y, mo.m, mo.from)); d.setUTCDate(d.getUTCDate() + Math.max(0, Math.ceil(needDays - 1e-6) - 1));
@@ -112,4 +120,74 @@ export function runSchedule({ start, end, level = 0, overrides = {}, targetT = 0
     if (finish) break;
   }
   return { rows, total: cum, finish, tAdj, reached: !!finish };
+}
+
+// ---------------------------------------------------------------- frozen ground and spring break-up
+// Frost depth by the modified Berggren (Stefan) equation, x = λ·√(2·k·n·F / L), with F the air freezing index summed from the
+// monthly mean temperatures (°C·days below 0 from 1 August); thaw from the top uses the thawing index summed from 1 January.
+// All parameters are planning values.
+export const FROST = {
+  lambda: 0.8,        // Berggren sensible-heat correction (< 1; 0.74 in the Pavement Interactive worked example)
+  nFreeze: 0.9,       // air → surface freezing index factor, snow-cleared ground / gravel (Pavement Interactive table)
+  nThaw: 2.0,         // air → surface thawing index factor, sand and gravel (Pavement Interactive table)
+  Gs: 2.70,           // specific gravity of soil solids (assumed; no test in the site data)
+  satLo: 0.2, satHi: 0.8, // degree of saturation at which ice bonding starts / is complete (judgement)
+  cycleMax: 0.25,     // dig cycle × (1 + 0.25) when the whole face is frozen at full ice bonding (FM 5-434 frozen factor 0.7–0.8)
+  fillMax: 0.15,      // bucket fill × (1 − 0.15) at the same (CAT fill: soil 80–100 % vs poorly blasted rock 60–75 %)
+  road: { dryTm3: 2.1, waterPct: 3, kWmK: 2.5, startM: 0.25, drainM: 1.0 }, // rock-fill road; break-up while the thaw front is 0.25–1.0 m deep
+  seasonStartMonth: 7, // freezing season counted from 1 August
+};
+// Kersten (1949) thermal conductivity, average of the silt-clay and sand-gravel forms (till sits between them), W/m·K
+export function kersten(dryKgM3, wPct, frozen) {
+  const g = dryKgM3 * 0.062428, w = Math.max(1, wPct), BTU = 1.7307 * 0.0833;
+  const ws = Math.max(7, w);
+  const silt = frozen ? 0.01 * 10 ** (0.022 * g) + 0.085 * 10 ** (0.008 * g) * ws : (0.9 * Math.log10(ws) - 0.2) * 10 ** (0.01 * g);
+  const gran = frozen ? 0.076 * 10 ** (0.013 * g) + 0.032 * 10 ** (0.0146 * g) * w : (0.7 * Math.log10(w) + 0.4) * 10 ** (0.01 * g);
+  return (silt + gran) / 2 * BTU;
+}
+// Dig-face material: dry density, latent heat, conductivities and ice-bonding strength from moisture + in-situ density
+export function frostMaterial(digTm3, wPct, P = FROST) {
+  const w = Math.max(0, +wPct || 0) / 100;
+  const dry = digTm3 * 1000 / (1 + w);
+  const e = P.Gs * 1000 / dry - 1, wSat = Math.max(1e-6, e / P.Gs);
+  const sat = Math.min(1, w / wSat);
+  const strength = Math.max(0, Math.min(1, (sat - P.satLo) / (P.satHi - P.satLo)));
+  return { w, dry, sat, strength, L: 333.7e3 * dry * w, kF: kersten(dry, w * 100, true), kU: kersten(dry, w * 100, false) };
+}
+const depth = (k, n, ddC, L, P) => (L > 0 && ddC > 0 ? P.lambda * Math.sqrt(2 * k * n * ddC * 86400 / L) : 0);
+// Month-by-month frost state for the months of a schedule. tempOf(y, m) returns the month's mean air temperature at the site.
+// Returns, per schedule month: dig-face frozen thickness (average over the working window, m), road frost depth and
+// spring break-up days (days inside the window when the rock-fill road's thaw front is between startM and drainM / its frost).
+export function frostSeries(months, tempOf, mat, P = FROST) {
+  if (!months.length) return [];
+  const R = P.road, rw = R.waterPct / 100, rDry = R.dryTm3 * 1000, rL = 333.7e3 * rDry * rw;
+  let y = months[0].y, m = P.seasonStartMonth; if (months[0].m < m) y -= 1;
+  const out = new Map(); let FI = 0, TI = 0;
+  const last = months.at(-1), key = (yy, mm) => yy * 12 + mm;
+  while (key(y, m) <= key(last.y, last.m)) {
+    if (m === P.seasonStartMonth) { FI = 0; TI = 0; }
+    const T = tempOf(y, m), dim = daysInMonth(y, m);
+    const days = [];
+    for (let d = 1; d <= dim; d++) {
+      FI += Math.max(0, -T); if (m <= 6) TI += Math.max(0, T); // thaw from the top is counted from 1 January
+      const dig = mat && mat.L > 0 ? Math.max(0, depth(mat.kF, P.nFreeze, FI, mat.L, P) - depth(mat.kU, P.nThaw, TI, mat.L, P)) : 0;
+      const rX = depth(R.kWmK, P.nFreeze, FI, rL, P), rZ = depth(R.kWmK, P.nThaw, TI, rL, P);
+      const brk = rX > R.startM && rZ >= R.startM && rZ < Math.min(rX, R.drainM);
+      days.push({ d, dig, rX, brk });
+    }
+    out.set(key(y, m), days);
+    m += 1; if (m > 11) { m = 0; y += 1; }
+  }
+  return months.map(mo => {
+    const ds = (out.get(key(mo.y, mo.m)) || []).filter(x => x.d >= mo.from && x.d < mo.from + mo.days);
+    const n = ds.length || 1;
+    return { digM: ds.reduce((s, x) => s + x.dig, 0) / n, roadM: ds.reduce((s, x) => s + x.rX, 0) / n, breakupDays: ds.filter(x => x.brk).length, days: ds.length };
+  });
+}
+
+// Frozen dig-face thickness on one date (single-day check, and the reference day of the main result)
+export function frostAt(dateISO, { level = 0, overrides = {}, tAdj = 0, climate = CLIMATE, frostMat = null } = {}) {
+  const d = new Date(`${dateISO}T12:00:00Z`); if (isNaN(d) || !frostMat) return 0;
+  const mo = { y: d.getUTCFullYear(), m: d.getUTCMonth(), from: d.getUTCDate(), days: 1 };
+  return frostSeries([mo], (y, m) => climateMonth(m, level, overrides, climate).tmean + tAdj, frostMat)[0].digM;
 }

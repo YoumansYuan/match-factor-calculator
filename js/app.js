@@ -1,19 +1,19 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300424';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300424';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf } from './engine.js?v=202611300424';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300424';
-import { renderEquipment, renderMethod } from './docs.js?v=202611300424';
-import { initVisual, updateVisual } from './visual.js?v=202611300424';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300424';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth } from './season.js?v=202611300424';
-import { CLIMATE } from './data/equipment.js?v=202611300424';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300527';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300527';
+import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300527';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300527';
+import { renderEquipment, renderMethod } from './docs.js?v=202611300527';
+import { initVisual, updateVisual } from './visual.js?v=202611300527';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300527';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300527';
+import { CLIMATE } from './data/equipment.js?v=202611300527';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
   site: { date: '', latitude: 49.7, longitude: -114.9, utcOffsetStd: -7, dst: true, tempC: '', skyId: 'clear', roadId: 'firm', surfaceId: 'dry', gradingId: 'shift', waterTruck: true,
     rrOverride: '', tractionOverride: '', speedLimitKmh: 70, downhillLimitKmh: 35, downhillGradePct: -3 },
   materialId: 'till',
-  material: { ...pickMat('till'), frozen: false },
+  material: { ...pickMat('till') },
   loaders: [{ modelId: 'cat390fl', bucketId: 'sd46', count: 1, jobCond: 'C', setup: 'bench', loadingSide: 'single', benchHeightM: '', swingDeg: '', conditionId: 'good', availabilityPct: '', cycleOverrideS: '', fillOverride: '' }],
   trucks: [{ modelId: 'cat745', count: 6, conditionId: 'good', availabilityPct: '', payloadKg: '', bodyFillPct: '', spotMin: '', dumpMin: '' }],
   target: { volume: '', basis: 'auto' },
@@ -22,11 +22,11 @@ const DEFAULTS = {
   profile: { segmentM: 100, loadAreaM: 50, dumpAreaM: 50, reverse: false, points: null, name: '' },
   ops: { shiftPattern: 'daynight', shiftStart: '07:00', shiftEnd: '19:00', nightStart: '19:00', nightEnd: '07:00', shiftsPerDay: 2, daysPerYear: 300, nonProdMin: 60, jobEffMin: 55,
     standby: { faceMin: 20, blastMin: 15, relocMin: 10, fuelMin: 15 }, assumptions: { dustEffLoss: 0.08, dustCapKmh: 40, darkEffLoss: 0.05 }, bunching: 1, passRule: 'third', loadTimeMethod: 'n', travelModel: 'sim', mfUseAvailability: false,
-    brakingDecel: 0.6, massFactor: 1.05, idleLF: 0.15, hotRetarderDeratePerC: 0.01, firstPassFrac: 0.2, frozenFillMult: 0.9, frozenCycleMult: 1.1 },
+    brakingDecel: 0.6, massFactor: 1.05, idleLF: 0.15, hotRetarderDeratePerC: 0.01, firstPassFrac: 0.2, frostCycleMax: FROST.cycleMax, frostFillMax: FROST.fillMax },
   units: 'si',
   name: '',
 };
-function pickMat(id) { const m = byId(MATERIALS, id); return { digTm3: m.digTm3, swellPct: m.swellPct, bankTm3: m.bankTm3 ?? '', fill: m.fill }; }
+function pickMat(id) { const m = byId(MATERIALS, id); return { digTm3: m.digTm3, swellPct: m.swellPct, bankTm3: m.bankTm3 ?? '', fill: m.fill, moisturePct: m.moisturePct ?? '', frostOn: !!m.frostOn }; }
 const clone = o => JSON.parse(JSON.stringify(o));
 let state = load() || clone(DEFAULTS);
 let result = null;
@@ -51,6 +51,13 @@ function migrate(saved) {
     else st.material.digTm3 = +(st.material.looseTm3 * (1 + (+st.material.swellPct || 0) / 100)).toFixed(3);
   }
   delete st.material.looseTm3;
+  // 2026-11-30: the "frozen / cemented" switch became moisture content + frost effect (frozen depth from the season)
+  if (st.material.moisturePct === undefined || (saved.material && saved.material.moisturePct === undefined)) {
+    const m = byId(MATERIALS, st.materialId) || {};
+    st.material.moisturePct = m.moisturePct ?? ''; st.material.frostOn = !!m.frostOn;
+    if (saved.material && saved.material.frozen) { st.material.frostOn = true; if (!(+st.material.moisturePct > 0)) st.material.moisturePct = 15; }
+  }
+  delete st.material.frozen; delete st.ops.frozenFillMult; delete st.ops.frozenCycleMult;
   // 2026-11-27 new defaults: till 2.1 t/m³ in-situ, swell 30 %; site speed limit 70 km/h (old untouched defaults only)
   if (st.materialId === 'till' && +st.material.digTm3 === 2.2 && +st.material.swellPct === 22) Object.assign(st.material, { digTm3: 2.1, swellPct: 30 });
   if (+st.site.speedLimitKmh === 50) st.site.speedLimitKmh = 70;
@@ -257,9 +264,10 @@ function toEngineInput(siteIn = null, main = !siteIn) {
   delete site.altitudeM;
   const ops = { ...s.ops, jobEff: c.jobEff, utilization: c.utilization, truckUtil: c.truckUtil, condFactor: main ? c.condFactor : 1, shiftH: c.operatingH, shiftsPerDay: c.nShifts };
   if (main) { lastCond = c; lastOps = ops; }
+  const fm = frostMat();
   return {
     site,
-    material: { looseTm3: looseOf(s.material), fill: s.material.fill, frozen: s.material.frozen },
+    material: { looseTm3: looseOf(s.material), fill: s.material.fill, frostDepthM: fm ? (siteIn && siteIn.frostDepthM != null ? +siteIn.frostDepthM : frostAt(site.date, frostOpts(fm))) : 0, frostStrength: fm ? fm.strength : 0 },
     loaders: s.loaders.map(l => {
       const m = byId(LOADERS, l.modelId), b = m.buckets.find(x => x.id === l.bucketId) || m.buckets[0];
       return { modelId: l.modelId, count: +l.count || 0, bucketM3: b.m3, maxPassT: b.maxT || 0, loadHeightM: b.loadHeightM, digDepthM: b.digDepthM, stickM: b.stickM, setup: l.setup || 'bench', loadingSide: l.loadingSide || 'single', benchHeightM: l.benchHeightM === '' || l.benchHeightM == null ? (b.stickM || 0) : +l.benchHeightM, jobCond: l.jobCond, swingDeg: l.swingDeg === '' || l.swingDeg == null ? null : +l.swingDeg,
@@ -276,11 +284,15 @@ function toEngineInput(siteIn = null, main = !siteIn) {
 // ------------------------------------------------------------------ compute & render
 let timer = null;
 function schedule() { clearTimeout(timer); timer = setTimeout(run, 120); }
+// frozen-ground inputs: only when the frost effect is ticked and a moisture content is given
+function frostMat() { const m = state.material; return m.frostOn && +m.moisturePct > 0 ? frostMaterial(+m.digTm3, +m.moisturePct) : null; }
+let lastSiteAlt = null;
+const frostOpts = fm => ({ level: state.season.level, overrides: state.season.climate || {}, tAdj: lastSiteAlt != null ? -LAPSE_C_PER_M * (lastSiteAlt - CLIMATE.elevM) : 0, frostMat: fm });
 function run() {
   save();
   renderBound();
   const mat = byId(MATERIALS, state.materialId);
-  $('#material-note').textContent = mat ? `Source: ${mat.src}` : '';
+  $('#material-note').textContent = mat ? `Source: ${mat.src}${mat.moistureSrc ? ` ${mat.moistureSrc}` : ''}` : '';
   if (!state.profile.points) return;
   let input;
   try {
@@ -288,7 +300,7 @@ function run() {
     if (!state.site.date) state.site.date = todayISO();
     // one weather day (check mode) or, normally, a dry clear day first; the schedule then picks the reference day
     input = toEngineInput(se.checkDay ? { ...state.site, date: se.checkDate || state.site.date } : { ...state.site, skyId: 'clear', surfaceId: 'dry', tempC: '' }, true);
-    result = computeScenario(input);
+    result = computeScenario(input); lastSiteAlt = result.siteAlt;
     seasonResult = seasonCalc(); seasonRangeRes = [-1, 1].map(L => seasonCalc(L));
     if (!se.checkDay && seasonResult && seasonResult.rows.length) {
       const ref = dominantDay(seasonResult);
@@ -314,17 +326,17 @@ function seasonCalc(level = state.season.level) {
   if (!se.on || !result) return null;
   const cache = new Map(), tc = targetCalc(result, false);
   const dayTonnes = (t, mo) => {
-    const site = { ...state.site, date: `${mo.y}-${String(mo.m + 1).padStart(2, '0')}-15`, tempC: +mo.tempC.toFixed(1), skyId: t.skyId, surfaceId: t.surfaceId };
+    const site = { ...state.site, date: `${mo.y}-${String(mo.m + 1).padStart(2, '0')}-15`, tempC: +mo.tempC.toFixed(1), skyId: t.skyId, surfaceId: t.surfaceId, frostDepthM: Math.round((mo.frostDepthM || 0) * 20) / 20 };
     const inp = toEngineInput(site), c = inp.cond;
     // the engine result only depends on sky/surface (speed caps, RR, traction); darkness, dust and visibility go in condFactor
-    const key = `${t.skyId}|${t.surfaceId}|${c.capKmh}|${mo.tempC > 30 ? Math.round(mo.tempC) : 0}`;
+    const key = `${t.skyId}|${t.surfaceId}|${c.capKmh}|${mo.tempC > 30 ? Math.round(mo.tempC) : 0}|${site.frostDepthM}`;
     if (!cache.has(key)) cache.set(key, computeScenario(inp).prod.dayT);
     // dense fog: work stops for part of the day (hours lost of the scheduled hours per day)
     const stop = t.key === 'fog' ? Math.min(1, (+se.fogStopH || 0) / c.schedH) : 0;
     return cache.get(key) * c.condFactor * (1 - stop);
   };
   const out = runSchedule({ start: state.site.date || todayISO(), end: se.end || '', level, overrides: se.climate || {}, targetT: tc.ok ? tc.tonnes : 0,
-    workFrac: (+state.ops.daysPerYear || 365) / 365, elevM: result.siteAlt, dayTonnes });
+    workFrac: (+state.ops.daysPerYear || 365) / 365, elevM: result.siteAlt, dayTonnes, frostMat: frostMat() });
   out.level = level; out.tc = tc;
   return out;
 }
@@ -337,7 +349,7 @@ function dominantDay(sr) {
     a.w += w; if (w > a.best) { a.best = w; a.t = t; a.row = r; }
   }));
   const top = Object.values(acc).sort((a, b) => b.w - a.w)[0], r = top.row;
-  return { site: { ...state.site, skyId: top.t.skyId, surfaceId: top.t.surfaceId, tempC: +r.tempC.toFixed(1), date: `${r.y}-${String(r.m + 1).padStart(2, '0')}-15` },
+  return { site: { ...state.site, skyId: top.t.skyId, surfaceId: top.t.surfaceId, tempC: +r.tempC.toFixed(1), date: `${r.y}-${String(r.m + 1).padStart(2, '0')}-15`, frostDepthM: r.frost ? r.frost.digM : 0 },
     label: top.t.label, month: `${MON[r.m]} ${r.y}`, tempC: r.tempC, share: total > 0 ? top.w / total : 1 };
 }
 // Production figures become the average per working day over the schedule (all day types, all months).
@@ -633,6 +645,22 @@ function download(name, text, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
 
+// Plain-language frost note for the material card and the Visual material popup
+function frostText() {
+  const m = state.material;
+  if (!m.frostOn) return 'Frost effect off: the dig face is treated as unfrozen all year.';
+  if (!(+m.moisturePct > 0)) return 'Moisture 0 % or blank: dry material has no ice to bond it, so winter and summer dig the same.';
+  const fm = frostMaterial(+m.digTm3, +m.moisturePct);
+  let s = `${(fm.sat * 100).toFixed(0)} % saturated (dry density ${fmt('dens', fm.dry / 1000, 2)} ${unit('dens')}, solids G<sub>s</sub> ${FROST.Gs}) → ice bonding when frozen <b>${(fm.strength * 100).toFixed(0)} %</b>.`;
+  const sr = seasonResult, L0 = result && result.loaders[0];
+  if (sr && sr.rows.length && L0) {
+    const deep = sr.rows.reduce((a, r) => ((r.frost?.digM || 0) > (a.frost?.digM || 0) ? r : a), sr.rows[0]);
+    const fe = frostEffect(L0, { frostDepthM: deep.frost.digM, frostStrength: fm.strength }, state.ops);
+    s += deep.frost.digM > 0.01 ? ` Deepest frost in the schedule: <b>${fmt('len', deep.frost.digM, 1)} ${unit('len')}</b> (${MON[deep.m]} ${deep.y}) → ${(fe.share * 100).toFixed(0)} % of the ${fmt('len', fe.faceH, 1)} ${unit('len')} face frozen → dig cycle × ${fe.cycleMult.toFixed(2)}, fill × ${fe.fillMult.toFixed(2)}.` : ' No frozen ground in the schedule window.';
+  }
+  return s;
+}
+
 // ------------------------------------------------------------------ production schedule tab
 const isoD = ms => new Date(ms).toISOString().slice(0, 10);
 const shortD = iso => { const d = new Date(`${iso}T12:00:00Z`); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`; };
@@ -643,13 +671,18 @@ function schedRows(sr = seasonResult) {
   let rows = sr.rows.map(r => {
     const f = r.days / r.dim, mix = {}; r.types.forEach(t => { mix[t.key] = t.days * f; });
     return { label: `${MON[r.m]} ${r.y}`, mon: MON[r.m], from: isoD(Date.UTC(r.y, r.m, r.from)), to: isoD(Date.UTC(r.y, r.m, r.from + r.days - 1)), days: r.days,
-      wd: r.workDays, t: r.monthT, temp: r.tempC, mix, sog: Math.min(r.days, r.c.sog1 * f), partial: r.days < r.dim };
+      wd: r.workDays, t: r.monthT, temp: r.tempC, mix, sog: Math.min(r.days, r.c.sog1 * f), partial: r.days < r.dim, frostM: r.frost ? r.frost.digM : 0, roadFrostM: r.frost ? r.frost.roadM : 0, brk: r.frost ? r.frost.breakupDays : 0, frozenShare: frozenShareOf(r) };
   });
   let cum = 0;
   rows.forEach(r => { if (target) r.t = Math.max(0, Math.min(r.t, target - cum)); cum += r.t; r.cum = cum; r.tpd = r.wd > 0 ? r.t / r.wd : 0; });
   if (target) rows = rows.filter((r, i) => r.t > 0 || i === 0);
   const wd = rows.reduce((s, r) => s + r.wd, 0), tot = rows.reduce((s, r) => s + r.t, 0);
   return { rows, md, target, wd, tot, avg: wd ? tot / wd : 0, finish: sr.finish, sr };
+}
+function frozenShareOf(r) {
+  const fm = frostMat(), L0 = result && result.loaders[0];
+  if (!fm || !L0 || !r.frost) return 0;
+  return frostEffect(L0, { frostDepthM: r.frost.digM, frostStrength: fm.strength }, state.ops).share;
 }
 const niceStep = span => { const raw = span / 4, p = 10 ** Math.floor(Math.log10(raw)), n = raw / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; };
 const dd = v => (v < 0.05 ? '0' : v < 10 ? v.toFixed(1) : v.toFixed(0));
@@ -663,7 +696,8 @@ function schedTip(r, s) {
     ${row('Working days', r.wd.toFixed(1))}${row('Air temperature', `${fmt('temp', r.temp, 1)} ${unit('temp')} (mean)`)}</table>
     <div class="st-h">Weather assumed (days in the period)</div>
     <table>${row('Heavy snow (storm ≥ 5 cm)', dd(m.heavy || 0))}${row('Light snowfall', dd(m.light || 0))}${row('Rain', dd(m.rain || 0))}${row('Dense fog', dd(m.fog || 0))}
-    ${row('Dry, snow-packed road', dd(m.packed || 0))}${row('Dry road', dd(m.dry || 0))}${row('Snow on the ground', dd(r.sog))}</table>
+    ${row('Spring break-up (road thawing)', dd(m.thaw || 0))}${row('Dry, snow-packed road', dd(m.packed || 0))}${row('Dry road', dd(m.dry || 0))}${row('Snow on the ground', dd(r.sog))}</table>
+    <div class="st-h">Frozen ground</div><table>${frostMat() ? `${row('Frost depth at the dig face', `${fmt('len', r.frostM, 1)} ${unit('len')}`)}${row('Face frozen (first excavator)', `${(r.frozenShare * 100).toFixed(0)} %`)}` : row('Dig face', 'frost effect off')}${row('Road frost depth (rock fill)', `${fmt('len', r.roadFrostM, 1)} ${unit('len')}`)}</table>
     <div class="st-h">Progress</div><table>${row(`Moved this month`, `${fmt('vol', r.t / md.bank, 0)} ${bcU()}`)}${row('Cumulative', `${fmt('vol', r.cum / md.bank, 0)} ${bcU()}${s.target ? ` · ${(r.cum / s.target * 100).toFixed(0)} % of target` : ''}`)}</table>`;
 }
 function renderSchedule() {
@@ -697,9 +731,9 @@ function renderSchedule() {
       <text x="10" y="${T + (H - T - B) / 2}" transform="rotate(-90 10 ${T + (H - T - B) / 2})" text-anchor="middle" class="ax">${bcU()} per working day</text>
       ${grid}${bars}${avgLine}</svg><div class="sched-tip" hidden></div>
       <p class="note">The axis starts at ${Math.round(lo).toLocaleString('en-US')}, not zero, so the month-to-month change is easy to see. Faded bars are below the schedule average. Hover a month for the weather assumed.</p></div>
-    <div class="tblwrap"><table class="tbl sched-tbl"><thead><tr><th>Month</th><th>Dates</th><th>Working days</th><th>Air temp (${unit('temp')})</th><th>Snow days</th><th>Fog days</th><th>${bcU()} / day</th><th>${lcU()} / day</th><th>${unit('mass')} / day</th><th>Month ${bcU()}</th><th>Cumulative ${bcU()}</th>${s.target ? '<th>% of target</th>' : ''}</tr></thead><tbody>
-      ${rows.map((r, i) => `<tr data-i="${i}"><td>${esc(r.label)}</td><td>${shortD(r.from)} – ${shortD(r.to)}</td><td>${r.wd.toFixed(1)}</td><td>${fmt('temp', r.temp, 0)}</td><td>${dd((r.mix.heavy || 0) + (r.mix.light || 0))}</td><td>${dd(r.mix.fog || 0)}</td><td><b>${bc(r.tpd)}</b></td><td>${lc(r.tpd)}</td><td>${fmt('mass', r.tpd, 0)}</td><td>${bc(r.t)}</td><td>${bc(r.cum)}</td>${s.target ? `<td>${(r.cum / s.target * 100).toFixed(0)} %</td>` : ''}</tr>`).join('')}
-      </tbody><tfoot><tr><td>Whole schedule</td><td>${shortD(rows[0].from)} – ${shortD(rows.at(-1).to)}</td><td>${s.wd.toFixed(0)}</td><td></td><td>${dd(rows.reduce((a, r) => a + (r.mix.heavy || 0) + (r.mix.light || 0), 0))}</td><td>${dd(rows.reduce((a, r) => a + (r.mix.fog || 0), 0))}</td><td><b>${bc(s.avg)}</b></td><td>${lc(s.avg)}</td><td>${fmt('mass', s.avg, 0)}</td><td>${bc(s.tot)}</td><td></td>${s.target ? '<td></td>' : ''}</tr></tfoot></table></div>`;
+    <div class="tblwrap"><table class="tbl sched-tbl"><thead><tr><th>Month</th><th>Dates</th><th>Working days</th><th>Air temp (${unit('temp')})</th><th>Snow days</th><th>Fog days</th><th>Break-up days</th><th>Frost depth (${unit('len')})</th><th>${bcU()} / day</th><th>${lcU()} / day</th><th>${unit('mass')} / day</th><th>Month ${bcU()}</th><th>Cumulative ${bcU()}</th>${s.target ? '<th>% of target</th>' : ''}</tr></thead><tbody>
+      ${rows.map((r, i) => `<tr data-i="${i}"><td>${esc(r.label)}</td><td>${shortD(r.from)} – ${shortD(r.to)}</td><td>${r.wd.toFixed(1)}</td><td>${fmt('temp', r.temp, 0)}</td><td>${dd((r.mix.heavy || 0) + (r.mix.light || 0))}</td><td>${dd(r.mix.fog || 0)}</td><td>${dd(r.mix.thaw || 0)}</td><td>${frostMat() ? fmt('len', r.frostM, 1) : '—'}</td><td><b>${bc(r.tpd)}</b></td><td>${lc(r.tpd)}</td><td>${fmt('mass', r.tpd, 0)}</td><td>${bc(r.t)}</td><td>${bc(r.cum)}</td>${s.target ? `<td>${(r.cum / s.target * 100).toFixed(0)} %</td>` : ''}</tr>`).join('')}
+      </tbody><tfoot><tr><td>Whole schedule</td><td>${shortD(rows[0].from)} – ${shortD(rows.at(-1).to)}</td><td>${s.wd.toFixed(0)}</td><td></td><td>${dd(rows.reduce((a, r) => a + (r.mix.heavy || 0) + (r.mix.light || 0), 0))}</td><td>${dd(rows.reduce((a, r) => a + (r.mix.fog || 0), 0))}</td><td>${dd(rows.reduce((a, r) => a + (r.mix.thaw || 0), 0))}</td><td></td><td><b>${bc(s.avg)}</b></td><td>${lc(s.avg)}</td><td>${fmt('mass', s.avg, 0)}</td><td>${bc(s.tot)}</td><td></td>${s.target ? '<td></td>' : ''}</tr></tfoot></table></div>`;
   // hover: chart month or table row → tooltip + highlight both
   const wrap = el.querySelector('.sched-chart-wrap'), tip = wrap.querySelector('.sched-tip');
   const hl = i => { el.querySelectorAll('.sb').forEach(g => g.classList.toggle('on', +g.dataset.i === i)); el.querySelectorAll('.sched-tbl tbody tr').forEach(t => t.classList.toggle('on', +t.dataset.i === i)); };
@@ -773,7 +807,7 @@ function buildReport() {
     <div class="pr-cols">
       <section><h2>Inputs</h2><table class="pr-kv">${kv([
         ['Dates', `start ${esc(st.site.date || todayISO())}${st.season.end ? ` · end ${esc(st.season.end)}` : ''}`],
-        ['Material', `${esc(mat?.name || '')}: ${fmt('dens', md.bank, 2)} ${unit('dens')} dig face, swell ${(+st.material.swellPct || 0).toFixed(0)} %, ${fmt('dens', md.loose, 2)} ${unit('dens')} loose${st.material.frozen ? ' · frozen' : ''}`],
+        ['Material', `${esc(mat?.name || '')}: ${fmt('dens', md.bank, 2)} ${unit('dens')} dig face, swell ${(+st.material.swellPct || 0).toFixed(0)} %, ${fmt('dens', md.loose, 2)} ${unit('dens')} loose${st.material.frostOn && +st.material.moisturePct > 0 ? ` · moisture ${+st.material.moisturePct} %, frost effect on` : ''}`],
         ['Weather', r.season ? `${esc(levelLabel(st.season.level))} · cycle shown for the most common day: ${esc(r.season.ref.label.toLowerCase())}` : esc(weatherLabel(r))],
         ['Shifts', `${shiftSummary()} · ${o.daysPerYear} d/yr · ${fmtH(wf.dayEff || 0)} effective of ${fmtH(wf.schedH || 0)} per day`],
         ['Road', `${esc(byId(ROADS, st.site.roadId)?.name.split(',')[0] || '')} · ${esc(byId(GRADING, st.site.gradingId)?.name || '')}${st.site.waterTruck ? ' · water truck' : ''}`],
@@ -827,8 +861,8 @@ function wire() {
   window.addEventListener('resize', setHdrH);
   $('#btn-export').onclick = exportCSV;
   $('#sched-csv').onclick = () => { const s = schedRows(); if (!s) return; const q = v => `"${String(v).replace(/"/g, '""')}"`;
-    const L = [['Month', 'From', 'To', 'Working days', `Avg air temp (${unit('temp')})`, 'Snow days', 'Fog days', `${unit('mass')}/day`, `${bcU()}/day`, `${lcU()}/day`, `Month ${unit('mass')}`, `Month ${bcU()}`, `Month ${lcU()}`, `Cumulative ${unit('mass')}`, '% of target'].map(q).join(',')];
-    s.rows.forEach(r => L.push([r.label, r.from, r.to, r.wd.toFixed(1), fmt('temp', r.temp, 1), dd((r.mix.heavy || 0) + (r.mix.light || 0)), dd(r.mix.fog || 0), fmt('mass', r.tpd, 0), fmt('vol', r.tpd / s.md.bank, 0), fmt('vol', r.tpd / s.md.loose, 0), fmt('mass', r.t, 0), fmt('vol', r.t / s.md.bank, 0), fmt('vol', r.t / s.md.loose, 0), fmt('mass', r.cum, 0), s.target ? (r.cum / s.target * 100).toFixed(1) : ''].map(q).join(',')));
+    const L = [['Month', 'From', 'To', 'Working days', `Avg air temp (${unit('temp')})`, 'Snow days', 'Fog days', 'Break-up days', `Dig-face frost depth (${unit('len')})`, `${unit('mass')}/day`, `${bcU()}/day`, `${lcU()}/day`, `Month ${unit('mass')}`, `Month ${bcU()}`, `Month ${lcU()}`, `Cumulative ${unit('mass')}`, '% of target'].map(q).join(',')];
+    s.rows.forEach(r => L.push([r.label, r.from, r.to, r.wd.toFixed(1), fmt('temp', r.temp, 1), dd((r.mix.heavy || 0) + (r.mix.light || 0)), dd(r.mix.fog || 0), dd(r.mix.thaw || 0), fmt('len', r.frostM, 2), fmt('mass', r.tpd, 0), fmt('vol', r.tpd / s.md.bank, 0), fmt('vol', r.tpd / s.md.loose, 0), fmt('mass', r.t, 0), fmt('vol', r.t / s.md.bank, 0), fmt('vol', r.t / s.md.loose, 0), fmt('mass', r.cum, 0), s.target ? (r.cum / s.target * 100).toFixed(1) : ''].map(q).join(',')));
     download(`${fileSafe(scenarioName())} - production schedule.csv`, L.join('\n'), 'text/csv'); };
   $('#btn-print').onclick = () => window.print();
   window.addEventListener('beforeprint', () => { buildReport(); printTitle = document.title; document.title = scenarioName(); });
@@ -853,12 +887,14 @@ function setSub(id) {
   try { localStorage.setItem('mfc-sub', id); } catch (e) { /* ignore */ }
 }
 function setHdrH() { const h = document.querySelector('.topbar'); if (h) document.documentElement.style.setProperty('--hdr-h', `${h.offsetHeight}px`); }
-function setMaterial(id) { state.materialId = id; state.material = { ...pickMat(id), frozen: state.material.frozen }; $$('.sel-material').forEach(s => { s.value = id; }); renderMaterialFields(); }
+function setMaterial(id) { state.materialId = id; state.material = { ...pickMat(id) }; $$('.sel-material').forEach(s => { s.value = id; }); renderMaterialFields(); }
 function renderMaterialFields() { const b = $('#bank-field'); if (b) b.hidden = !matDerived().isBlast; }
 function renderSiteDerived() {
   const c = lastCond, md = matDerived(); if (!c) return;
   const el = $('#site-derived');
   if (el) el.innerHTML = `${result && result.season ? `Most common day (${esc(result.season.ref.label)}, ${result.season.ref.month}): ` : 'Checked day: '}${result && result.season ? `Air <b>${fmt("temp", c.tempC, 0)} ${unit("temp")}</b> (month average at the haul road)` : `Month average <b>${fmt("temp", c.tempAuto, 0)} ${unit("temp")}</b>${state.site.tempC === "" ? " (used)" : ""}`} · daylight ${hToClock(c.sun.sunrise)}–${hToClock(c.sun.sunset)} (${c.sun.dayLenH.toFixed(1)} h) · dark ${(c.darkFrac * 100).toFixed(0)} % of shift time<br>Water truck: <b>${esc(c.water.label)}</b>${c.dust > 0 ? ` · dust ${c.dust >= 0.5 ? 'heavy' : 'light'} (speed cap ${c.capKmh ? fmtU('speed', c.capKmh, 0) : 'none'})` : ''}${c.sky.capKmh ? ` · visibility cap ${fmtU('speed', c.sky.capKmh, 0)}` : ''}`;
+  const fEl = $('#frost-derived');
+  if (fEl) fEl.innerHTML = frostText();
   const mEl = $('#material-derived');
   if (mEl) mEl.innerHTML = `Loose density in the truck <b>${fmt('dens', md.loose, getSystem() === 'si' ? 3 : 0)} ${unit('dens')}</b> (load factor ${md.loadFactor.toFixed(3)})${md.isBlast ? ` · BCM uses solid rock ${fmt('dens', md.bank, getSystem() === 'si' ? 2 : 0)} ${unit('dens')}` : ''}`;
   const tEl = $('#time-derived');
@@ -892,7 +928,7 @@ $('#profile-edit').onclick = editProfile;
 initVisual({
   state: () => state, getPath: p => getPath(state, p), setPath: (p, v) => setPath(state, p, v), schedule, renderRows, renderBound, normaliseRows, setMaterial,
   newTruck: () => clone(DEFAULTS.trucks[0]), newLoader: () => clone(DEFAULTS.loaders[0]), loadSample, loadProfileFile,
-  cond: () => lastCond, matDerived, weatherLabel, shiftSummary, infoHTML, waterfall, targetCalc, targetText, volU, setupFactor, swingOf, waterfallHTML, bcU, lcU, setProfile, editProfile,
+  cond: () => lastCond, matDerived, weatherLabel, shiftSummary, infoHTML, waterfall, targetCalc, targetText, volU, setupFactor, swingOf, waterfallHTML, bcU, lcU, setProfile, editProfile, frostText,
 });
 boot();
 try { const t = localStorage.getItem('mfc-tab'); if (t) document.querySelector(`.tab[data-tab="${t}"]`)?.click(); } catch (e) { /* ignore */ }

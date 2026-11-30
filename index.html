@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=202611300424">
+  <link rel="stylesheet" href="css/styles.css?v=202611300527">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -175,7 +175,9 @@
           <label id="bank-field" hidden>Solid rock density before blast <span class="u" data-u="dens"></span><input type="number" data-bind="material.bankTm3" data-q="dens" step="0.01"></label>
           <label>Bucket fill factor<input type="number" data-bind="material.fill" step="0.01" min="0.3" max="1.3"></label>
           <div class="resolved span2" id="material-derived"></div>
-          <label class="check span3"><input type="checkbox" data-bind="material.frozen"> Frozen / cemented material <small>(fill factor × <span data-show="ops.frozenFillMult"></span>, dig cycle × <span data-show="ops.frozenCycleMult"></span>)</small></label>
+          <label class="check"><input type="checkbox" data-bind="material.frostOn"> Frost effect <small>(frozen dig face in winter)</small></label>
+          <label>Moisture content <span class="u">% of dry weight</span><input type="number" data-bind="material.moisturePct" step="0.1" min="0" max="60" placeholder="0 = dry"></label>
+          <div class="resolved span2" id="frost-derived"></div>
           <p class="note span4" id="material-note"></p>
           <div class="resolved span4" id="target-derived"></div>
         </div>
@@ -254,11 +256,11 @@
             <label>Idle engine load factor<input type="number" data-bind="ops.idleLF" step="0.01"></label>
             <label>Retarder derate above 32 °C <span class="u">/°C</span><input type="number" data-bind="ops.hotRetarderDeratePerC" step="0.005"></label>
             <label>First-pass fraction (Komatsu)<input type="number" data-bind="ops.firstPassFrac" step="0.05"></label>
-            <label>Frozen fill-factor multiplier<input type="number" data-bind="ops.frozenFillMult" step="0.01"></label>
+            <label>Frozen face: max fill loss <span class="u">fraction</span><input type="number" data-bind="ops.frostFillMax" step="0.01"></label>
             <label>Efficiency loss in heavy dust <span class="u">fraction</span><input type="number" data-bind="ops.assumptions.dustEffLoss" step="0.01"></label>
             <label>Speed cap in heavy dust <span class="u">km/h</span><input type="number" data-bind="ops.assumptions.dustCapKmh" step="1"></label>
             <label>Efficiency loss in darkness <span class="u">fraction</span><input type="number" data-bind="ops.assumptions.darkEffLoss" step="0.01"></label>
-            <label>Frozen cycle multiplier<input type="number" data-bind="ops.frozenCycleMult" step="0.01"></label>
+            <label>Frozen face: max cycle increase <span class="u">fraction</span><input type="number" data-bind="ops.frostCycleMax" step="0.01"></label>
           </div>
         </details>
       </details>
@@ -342,7 +344,7 @@
   Planning-level estimates only — calibrate against site time studies and dispatch data. Equipment names are trademarks of their owners; this tool is independent and not affiliated with any manufacturer.
 </footer>
 
-<script type="module" src="js/app.js?v=202611300424"></script>
+<script type="module" src="js/app.js?v=202611300527"></script>
 <div id="print-report" aria-hidden="true"></div>
 </body>
 </html>

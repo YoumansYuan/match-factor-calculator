@@ -1,5 +1,5 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300424';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300424';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300527';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300527';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -228,24 +228,45 @@ S('weather', '8. Weather, road surface and machine condition', `<ul>
 <li><b>Weather</b> (clear, overcast, rain, snowing, fog) only affects visibility: a speed cap on the haul and an efficiency factor. Choosing a weather suggests a road surface (rain → wet, snowing → loose snow) which you can change.</li>
 <li><b>Road surface condition</b> (dry, wet, muddy, packed snow, loose snow, ice, spring thaw) changes rolling resistance and traction. Snow and ice values: CAT traction table; Tannant &amp; Regensburg (2001) — packed snow 0.20–0.55, loose snow 0.10–0.25, smooth ice 0.10–0.25, wet ice 0.05–0.10; loose snow RR 4.5 %, packed snow 2.5 %.</li>
 <li><b>Grader maintenance</b> removes part of the snow/mud penalty; with no grader, ruts and spillage add RR.</li>
-<li><b>Temperature</b> affects retarder capacity above 32 °C and the water-truck rule. Below 0 °C consider ticking "frozen material".</li>
+<li><b>Temperature</b> affects retarder capacity above 32 °C, the water-truck rule, the frozen dig face (section 9) and spring break-up of the road (section 10).</li>
 <li><b>Machine condition</b> (New / Good / Average / Worn) sets mechanical availability, an engine power factor and a loader cycle multiplier. These are planning estimates; override availability with site data.</li>
 </ul>`),
-S('fuel', '9. Fuel and CO₂', `<div class="eq">fuel (L/h) = P × β × ρ / γ      β = 0.268 kg/kW·h, γ = 0.85 kg/L      (MIME 333 formula sheet)
+S('frost', '9. Frozen ground and moisture content', `<p>Frozen ground is only modelled when <b>Frost effect</b> is ticked and a <b>moisture content</b> is given (gravimetric, % of dry weight). Moisture 0 or blank = no ice to bond the soil, so winter and summer dig the same. Default: till 9.4 % (mean of six site samples, 4.9–14.9 %, supplied by the user); the other materials are off until site data are entered.</p>
+<div class="eq">dry density ρd = ρ(dig face) / (1 + w)            void ratio e = Gs·ρw / ρd − 1      (Gs = 2.70 assumed)
+saturation Sr = w / (e / Gs)                       ice bonding s = clamp((Sr − 0.2) / 0.6, 0, 1)
+latent heat L = 333.7 kJ/kg × ρd × w              conductivity k = mean of Kersten (1949) silt-clay and sand-gravel equations
+air freezing index F = Σ max(0, −T_month) × days   (from 1 August; T corrected to the haul-road elevation)
+air thawing index TI = Σ max(0, T_month) × days    (from 1 January)
+frost depth X = λ √(2 k_f n_f F / L) − λ √(2 k_u n_t TI / L)      λ = 0.8, n_f = 0.9, n_t = 2.0      (modified Berggren / Stefan)
+frozen share of the face f = min(1, X / face height)   face = bench height (bench) · 0.4 × max dig depth (floor) · dump height (rope shovel)
+dig cycle × (1 + 0.25 · f · s)          bucket fill × (1 − 0.15 · f · s)</div>
+<ul><li><b>Why moisture matters.</b> Frozen soil gets its strength from ice cementing the grains; bearing strength rises steeply with ice content (Lovell 1957, in Sharratt &amp; McCool 2005; CRREL 76-36). Dry soil has little ice to bond it. More water also means more latent heat to remove, so wet soil freezes more slowly and less deep but much harder — the Stefan equation captures the first part, the saturation-based bonding factor the second.</li>
+<li><b>Frost depth</b> uses the modified Berggren form of the Stefan equation (Pavement Interactive; Follum et al. 2018). λ &lt; 1 corrects for sensible heat (0.74 in the published worked example); n converts air to surface index (0.9 for snow-free ground / gravel when freezing, 2.0 for sand and gravel when thawing). With the station's typical year and 9.4 % moisture, the till freezes to about 2 m by March and thaws out by June–July.</li>
+<li><b>Effect on digging.</b> FM 5-434 (US Army, Earthmoving Operations) uses a material factor of 0.7–0.8 for frozen, hard-to-cut ground, i.e. 20–30 % less output; here that is a dig cycle up to +25 %. The fill loss (up to −15 %) follows the CAT fill-factor table, where frozen till behaves like poorly blasted rock (60–75 %) rather than soil (80–100 %). Both maxima are estimates and editable under Advanced assumptions.</li>
+<li><b>Warning.</b> When more than 60 % of the face is frozen with strong bonding, the results flag that the ground may need ripping or blasting — a cycle factor no longer describes it.</li>
+<li><b>Limits.</b> The face being dug is treated like undisturbed ground at the bench top (no extra thaw from exposure or sun, no snow insulation). The saturation uses the dig-face density in the Material card and an assumed Gs; replace both with test results when available.</li></ul>`),
+S('roadseason', '10. Seasonal haul-road condition and spring break-up', `<p>The road type (CAT rolling-resistance table) is the road in <b>normal summer condition with normal maintenance</b>, and it is the same for every material dug. On top of it the schedule adds, month by month: wet road on rain days, packed or loose snow on snow days and while snow lies on the ground, dust on dry days without an effective water truck, and <b>spring break-up</b>.</p>
+<div class="eq">road: rock fill / blasted bedrock, ρd 2.1 t/m³, w 3 %, k 2.5 W/m·K (estimates)
+road frost depth X_r = λ √(2 k n_f F / L_r)        thaw depth z = λ √(2 k n_t TI / L_r)
+break-up day:  z ≥ 0.25 m  and  z &lt; min(X_r, 1.0 m)      → surface "spring thaw / break-up" (RR +3 %, traction ≤ 0.45)</div>
+<ul><li><b>Why rock-fill roads still break up.</b> In the Canadian mine survey of Tannant &amp; Regensburg (2001) spring break-up was a cause of damage to the road <b>surface at 64 %</b> and the <b>base at 54 %</b> of mines, against 18 % for the subgrade. The wearing course (0.3–0.6 m of fine crushed gravel with fines for binding) softens when it thaws on top of still-frozen fill and the melt water cannot drain. The model therefore treats the thaw front passing through the wearing course and upper base (0.25–1.0 m) as the break-up period. With the station's typical year this gives about 4 weeks in April to early May; a cautious year moves it later.</li>
+<li>Break-up days replace dry and snow-packed days of the month. The grader program removes part of the penalty, as for wet and muddy roads. Drivers slowing down on rough roads is covered by the higher rolling resistance in the speed simulation (Thompson: +1 % RR cuts speed by 18–26 % on the flat, 10–13 % on ramps).</li>
+<li>No paper gives a measured rolling resistance for break-up; +3 % is an estimate to calibrate with site experience.</li></ul>`),
+S('fuel', '11. Fuel and CO₂', `<div class="eq">fuel (L/h) = P × β × ρ / γ      β = 0.268 kg/kW·h, γ = 0.85 kg/L      (MIME 333 formula sheet)
 ρ (load factor) while hauling = wheel power / (drivetrain efficiency × available net power), from the simulation
 ρ while idling / spotting / dumping / retarding = idle load factor;   excavators: ρ from the equipment table
 CO₂ = fuel × Cc × OF × 44/12 = fuel × 733 g/L × 0.99 × 44/12 = 2.66 kg / L</div>`),
 P('data', 'Data and inputs'),
-S('equipment', '10. Equipment data rules', `<ul>
+S('equipment', '12. Equipment data rules', `<ul>
 <li>Every number carries a source (spec sheet, brochure or handbook page). Values not published by the manufacturer are flagged <span class="badge est">estimate</span> and the derivation is written next to them on the Equipment data tab.</li>
 <li><b>Digitised curves</b> (CAT 777E, CAT 745C): rimpull and retarding envelopes read from the handbook charts and checked against F ≈ η P / v.</li>
 <li><b>Generated rimpull</b> (no published chart: JD 460, Volvo, Komatsu electric drive, CAT 797F): F(v) = min(0.59 × GMW, η × net power / v) with η = 0.83, fitted on the digitised CAT 745C curve.</li>
 <li><b>Generated retarding</b>: F(v) = continuous retarding power / v, capped at the stall force. Komatsu publishes the electric dynamic retarding power (830E-5 3 207 kW, 930E-5 4 026 kW, 980E-5 4 476 kW); for the 797F it is taken as 1.33 × net power (the 777E ratio).</li>
 <li><b>Weights</b>: empty weight = gross weight − payload when the brochure does not print it consistently (830E-5, 797F).</li>
 <li><b>Rope shovels</b>: dipper volume = SAE struck nominal, rated payload per pass and dump height (door open) from the Komatsu sheets; cycle times are typical values.</li></ul>`),
-S('profile', '11. Haul profile input', `<p>Draw the profile in the built-in editor (drag points, click the line to add a point, type exact values in the table, optionally trace over a screenshot of your elevation chart), or upload a CSV of <code>distance, elevation</code> or a Minesite/Vulcan/Deswik polyline as <code>x, y, z</code> (along-road distance is computed from the x-y path). Points are resampled into equal segments of the chosen length (default 100 m) to remove digitising noise before grades are calculated. The bundled sample is the "EVR ElevBasemap ELK" line digitised from a supplied elevation-profile image (4.5 km, 1 662–1 767 m; accuracy ≈ ±2 m elevation, ±20 m distance).</p>`),
+S('profile', '13. Haul profile input', `<p>Draw the profile in the built-in editor (drag points, click the line to add a point, type exact values in the table, optionally trace over a screenshot of your elevation chart), or upload a CSV of <code>distance, elevation</code> or a Minesite/Vulcan/Deswik polyline as <code>x, y, z</code> (along-road distance is computed from the x-y path). Points are resampled into equal segments of the chosen length (default 100 m) to remove digitising noise before grades are calculated. The bundled sample is the "EVR ElevBasemap ELK" line digitised from a supplied elevation-profile image (4.5 km, 1 662–1 767 m; accuracy ≈ ±2 m elevation, ±20 m distance).</p>`),
 P('checks', 'Checks and limits'),
-S('validation', '12. Validation', `<ul>
+S('validation', '14. Validation', `<ul>
 <li>MIME 333 Ch.3 Example 1 (4 × 994H, 10 × 789C, 30 × 793F): MF = 1.125 ✔</li>
 <li>Burt &amp; Caccetta §3.1 heterogeneous loaders: MF = 0.88 ✔; corrigendum §4.1 heterogeneous trucks and loaders: MF = 0.928 ✔</li>
 <li>MIME 333 Tutorial 1 (3 passes × 25 s, 4 min travel): 4.2 trucks for MF = 1 ✔</li>
@@ -254,7 +275,7 @@ S('validation', '12. Validation', `<ul>
 <li>Rimpull envelopes cross-checked against power: F ≈ η × P / v within ~10 % between 10 and 40 km/h.</li>
 </ul>
 <p class="note">Run <code>node tests/engine.test.mjs</code> in the repository to repeat these checks.</p>`),
-S('limits', '13. Assumptions and limitations', `<ul>
+S('limits', '15. Assumptions and limitations', `<ul>
 <li>Planning-level estimates: calibrate against site time studies and dispatch data before committing a fleet.</li>
 <li>Queueing and bunching are not simulated; the match factor ignores wait time (Morgan &amp; Peterson 1968). Use the bunching factor as a discount.</li>
 <li>One haul route per scenario; all trucks use the same profile and the same loader mix.</li>
@@ -265,7 +286,7 @@ S('limits', '13. Assumptions and limitations', `<ul>
 S('refs', 'References', `<h4>Handbooks and course material</h4><ul><li>${esc(SOURCES.CAT47)}</li><li>${esc(SOURCES.KOM32)}</li><li>${esc(SOURCES.MIME333)}</li>
 <li>MIME 333 Formula sheet (final, 2025); Assignment 1 &amp; solution (Winter 2025); Tutorial 1; Ch.2 Earthmoving Fundamentals.</li>
 <li>MIME 419 Surface Mining — Haul road design and maintenance (2025); MIME 330 Mining Geotechnics — Mine haul roads (2024).</li></ul>
-<h4>Manufacturer data</h4><ul>${Object.entries(SOURCES).filter(([k]) => /^(CAT(?!47|BENCH)|JD|KOM(?!32)|VOLVO|PH)/.test(k)).map(([, v]) => `<li>${esc(v)}</li>`).join('')}</ul>
+<h4>Frozen ground and haul roads</h4><ul><li>Pavement Interactive — Modified Berggren formula; Calculation of frost depth (Kersten conductivity, latent heat, n-factors).</li><li>Follum, M. L. et al. (2018). Hydrol. Earth Syst. Sci. 22, 2669–2688 (Berggren frost-depth model).</li><li>Sharratt, B. S. &amp; McCool, D. K. (2005). Frost depth. Agronomy Monograph 47, USDA-ARS.</li><li>Hoekstra, P. (1976). CRREL Report 76-36 (frozen ground strength from ice cementation).</li><li>US Army FM 5-434 (2000). Earthmoving Operations, Table 2-4 material correction factors (frozen 0.7–0.8).</li><li>Thompson, R. J. (2009). Ultra-heavy axle loads: design and management strategies for mine pavements; Thompson &amp; Malekzehtab (2018).</li></ul><h4>Manufacturer data</h4><ul>${Object.entries(SOURCES).filter(([k]) => /^(CAT(?!47|BENCH)|JD|KOM(?!32)|VOLVO|PH)/.test(k)).map(([, v]) => `<li>${esc(v)}</li>`).join('')}</ul>
 <h4>Papers and guidelines</h4><ul>${Object.entries(SOURCES).filter(([k]) => !/^(CAT|JD|KOM|VOLVO|PH|MIME333)/.test(k) || k === 'CATBENCH').map(([, v]) => `<li>${esc(v)}</li>`).join('')}
 <li>Morgan, W. &amp; Peterson, L. (1968) Determining shovel-truck productivity, Mining Engineering.</li></ul>`)
   ].join('');

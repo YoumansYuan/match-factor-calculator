@@ -2,7 +2,7 @@
 // Methods follow MIME 333 Ch.3 (Mitri & Sasmito), the Caterpillar Performance Handbook Ed.47,
 // the Komatsu Specifications & Application Handbook Ed.32 and Burt & Caccetta (2007, corrigendum 2008).
 
-import { TRUCKS, LOADERS, ROADS, SURFACES, GRADING, CONDITIONS, SETUPS, KOM_CYCLE_FACTOR } from './data/equipment.js?v=202611300424';
+import { TRUCKS, LOADERS, ROADS, SURFACES, GRADING, CONDITIONS, SETUPS, KOM_CYCLE_FACTOR } from './data/equipment.js?v=202611300527';
 
 export const G = 9.81;
 const BETA = 0.268;  // kg fuel / kW·h (MIME 333 formula sheet)
@@ -210,13 +210,26 @@ export const swingOf = loader => {
   if (loader.swingDeg != null && loader.swingDeg !== '') return +loader.swingDeg;
   const st = byId(SETUPS, loader.setup); return st ? st.swingDeg : 90;
 };
+// Frozen dig face: share of the face height that is frozen (frost depth / face height) × ice-bonding strength (from saturation).
+// Cycle × (1 + cycleMax·k), fill × (1 − fillMax·k), k = share × strength. Old inputs with material.frozen keep the fixed multipliers.
+export function frostEffect(loader, material, ops = {}) {
+  if (material.frozen && material.frostDepthM == null) return { share: 1, strength: 1, faceH: 0, cycleMult: ops.frozenCycleMult || 1.1, fillMult: ops.frozenFillMult || 0.9 };
+  const d = +material.frostDepthM || 0, s = +material.frostStrength || 0;
+  const st = loader.setup;
+  // face height dug in one pass: bench height (bench), the cut below the tracks (floor, ≈ 40 % of max dig depth), dump height (rope shovel)
+  const faceH = st === 'face' ? Math.max(3, +loader.loadHeightM || 10) : st === 'floor' ? Math.max(1, 0.4 * (+loader.digDepthM || 6)) : Math.max(1, +loader.benchHeightM || +loader.stickM || 3);
+  if (!(d > 0 && s > 0)) return { share: 0, strength: s, faceH, cycleMult: 1, fillMult: 1 };
+  const share = Math.min(1, d / faceH), k = share * s;
+  return { share, strength: s, faceH, cycleMult: 1 + (ops.frostCycleMax ?? 0.25) * k, fillMult: 1 - (ops.frostFillMax ?? 0.15) * k };
+}
 export function loaderCycleS(loader, model, ops, frozen) {
   if (loader.cycleOverrideS) return +loader.cycleOverrideS;
   const cond = byId(CONDITIONS, loader.conditionId) || CONDITIONS[1];
   const base = model.cycleS[loader.jobCond || 'C'];
   const sw = swingOf(loader);
   const swingAdj = Math.max(0, sw - 90) / 10 - Math.max(0, 60 - sw) / 10; // Komatsu: +1 s per 10° extra swing
-  return Math.max(8, (base + swingAdj) * setupFactor(loader).factor * cond.cycleMult * (frozen ? ops.frozenCycleMult : 1));
+  const fm = typeof frozen === 'number' ? frozen : frozen ? ops.frozenCycleMult : 1;
+  return Math.max(8, (base + swingAdj) * setupFactor(loader).factor * cond.cycleMult * fm);
 }
 
 export function passCount(raw, rule) {
@@ -229,7 +242,8 @@ export function passCount(raw, rule) {
 }
 
 export function matchPair(truck, truckIn, loader, model, material, ops) {
-  const ff = (loader.fillOverride ? +loader.fillOverride : material.fill) * (material.frozen ? ops.frozenFillMult : 1);
+  const fe = frostEffect(loader, material, ops);
+  const ff = (loader.fillOverride ? +loader.fillOverride : material.fill) * fe.fillMult;
   // a rope shovel's dipper is also limited by its rated payload per pass
   const capT = +loader.maxPassT > 0 ? +loader.maxPassT : Infinity;
   const bucketT = Math.min(loader.bucketM3 * ff * material.looseTm3, capT);
@@ -244,13 +258,13 @@ export function matchPair(truck, truckIn, loader, model, material, ops) {
   const n = passCount(raw, ops.passRule);
   // material beyond the heaped body volume spills, so the carried load is capped by volume
   const actualT = Math.min(n * bucketT, capM3 * material.looseTm3);
-  const tc = loaderCycleS(loader, model, ops, material.frozen);
+  const tc = loaderCycleS(loader, model, ops, fe.cycleMult);
   const loadTimeS = ops.loadTimeMethod === 'komatsu' ? (Math.max(0, n - 1) + ops.firstPassFrac) * tc : n * tc;
   const overloadPct = (actualT / ratedT - 1) * 100;
   // on a bench the truck stands lower by the bench height
   const benchUp = loader.setup === 'bench' ? Math.max(0, +loader.benchHeightM || 0) : 0;
   const heightOk = (loader.loadHeightM || 99) + benchUp >= truck.loadingHeightM + 0.5;
-  return { ff, bf, capM3, bucketM3, bucketT, nW, nV, raw, n, governs, loadT: actualT, ratedT, overloadPct, tc, loadTimeS, heightOk, volFillPct: n * bucketM3 / truck.heapedM3 * 100 };
+  return { frost: fe, ff, bf, capM3, bucketM3, bucketT, nW, nV, raw, n, governs, loadT: actualT, ratedT, overloadPct, tc, loadTimeS, heightOk, volFillPct: n * bucketM3 / truck.heapedM3 * 100 };
 }
 
 // ---------------------------------------------------------------- match factor (Burt & Caccetta, corrected 2008)
@@ -294,7 +308,7 @@ export function computeScenario(input) {
   if (!loaders.length) warnings.push('No loading unit selected.');
   if (!trucksIn.length) warnings.push('No trucks selected.');
 
-  const trucks = trucksIn.map(tIn => {
+  const trucks = trucksIn.map((tIn, i) => {
     const truck = byId(TRUCKS, tIn.modelId);
     const cond = byId(CONDITIONS, tIn.conditionId) || CONDITIONS[1];
     const A = tIn.availability != null && tIn.availability !== '' ? +tIn.availability : cond.availability;
@@ -312,6 +326,7 @@ export function computeScenario(input) {
     const loadTimeS = pairs.reduce((s, p, j) => s + p.loadTimeS * w[j], 0) / wsum;
     pairs.forEach((p, j) => {
       if (p.n > 6 || p.n < 3) warnings.push(`${truck.name} × ${loaders[j].model.name}: ${(+p.n).toFixed(ops.passRule === 'exact' ? 1 : 0)} passes — outside the 3–6 pass range usually recommended.`);
+      if (i === 0 && p.frost && p.frost.share * p.frost.strength > 0.6) warnings.push(`${loaders[j].model.name}: ${(p.frost.share * 100).toFixed(0)} % of the ${p.frost.faceH.toFixed(1)} m face is frozen with strong ice bonding — frozen ground this deep may need ripping or blasting before it can be dug.`);
       if (p.overloadPct > 10) warnings.push(`${truck.name} × ${loaders[j].model.name}: payload ${p.overloadPct.toFixed(0)} % over rated (CAT 10/10/20 policy: ≤ 10 % of loads may exceed +10 %).`);
       if (loaders[j].setup === 'bench' && +loaders[j].benchHeightM > 0 && +loaders[j].benchHeightM < truck.loadingHeightM - 1) warnings.push(`${loaders[j].model.name} bench (${(+loaders[j].benchHeightM).toFixed(1)} m) is well below the ${truck.name} rail height (${truck.loadingHeightM.toFixed(1)} m): the bucket still has to lift over the rail — bench ≈ rail height works best.`);
       if (!p.heightOk) warnings.push(`${loaders[j].model.name} bucket loading height may be too low for ${truck.name} (needs ≥ truck loading height + 0.5 m).`);
