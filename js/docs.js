@@ -1,5 +1,5 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202611300654';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300654';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202611300658';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300658';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -13,6 +13,7 @@ function table(rows) { return `<table class="tbl"><tbody>${rows.map(([a, b, flag
 const EQ_CLASSES = [
   { id: 'rigid', name: 'Rigid body trucks', group: 'truck' }, { id: 'adt', name: 'Articulated trucks (ADT)', group: 'truck' },
   { id: 'backhoe', name: 'Hydraulic excavators (backhoe)', group: 'loader' }, { id: 'shovel', name: 'Shovels (rope / face)', group: 'loader' },
+  { id: 'grader', name: 'Motor graders', group: 'grader' },
 ];
 const brandKey = b => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo' }[b] || 'other');
 let eqFilter = (() => { try { return JSON.parse(localStorage.getItem('mfc-eq-filter')) || {}; } catch (e) { return {}; } })();
@@ -47,7 +48,19 @@ function loaderDetail(l) {
   ])}<ul class="note">${srcList(l.src)}${typeof e.loadHeight === 'string' ? `<li>${est} ${esc(e.loadHeight)}</li>` : ''}${typeof e.cycle === 'string' ? `<li>${est} ${esc(e.cycle)}</li>` : ''}${l.matching ? `<li>${esc(l.matching)}</li>` : ''}</ul></div>
   <div><table class="tbl"><thead><tr><th>${shovel ? 'Dipper' : 'Bucket'}</th><th>${shovel ? 'SAE struck' : 'Heaped'} (${unit('vol')})</th><th>${shovel ? 'Dump height, door open' : 'Max loading height'} (${unit('len')})</th>${shovel ? `<th>Rated payload / pass (${unit('mass')})</th>` : `<th>Stick (${unit('len')})</th>`}</tr></thead><tbody>${l.buckets.map(b => `<tr><td>${esc(b.label)}</td><td>${fmt('vol', b.m3, 1)}</td><td>${fmt('len', b.loadHeightM, 2)}${e.loadHeight ? ' ' + est : ''}</td><td>${shovel ? fmt('mass', b.maxT, 1) : b.stickM ? fmt('len', b.stickM, 2) : '—'}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
+function graderDetail(g) {
+  return `<div class="equip-grid"><div>${table([
+    ['Standard blade (moldboard)', `${fmtU('len', g.bladeM, 2)} × ${fmtU('len', g.bladeHm, 2)} high`], ['Net power', `${fmtU('power', g.netKw, 0)} base · VHP ${g.vhpKw} kW <small>(${esc(g.engine)})</small>`],
+    ['Operating weight', fmtU('kg', g.weightKg, 0)], ['Tyres', esc(g.tyres)],
+    ['Overall width / length', `${fmt('len', g.widthM, 2)} / ${fmt('len', g.lengthM, 2)} ${unit('len')}`], ['Wheelbase', fmtU('len', g.wheelbaseM, 2)], ['Min. turning radius', fmtU('len', g.turnM, 1)],
+    ['Top speed forward', fmtU('speed', g.topKmh, 1)], ['Forward gear speeds', `${g.gearsF.map(v => fmt('speed', v, 1)).join(' · ')} ${unit('speed')}`], ['Fuel tank', fmtU('fuel', g.fuelL, 0)],
+  ])}<ul class="note"><li>${esc(GRADER_SRC)}</li><li>${esc(g.note)}</li></ul></div>
+  <div><p class="note">In the calculator the blade length sets the passes across the haul road: effective blade = blade × cos 30° − 0.6 m overlap (CAT Handbook grader production), blading at 8 km/h (gears 3–4) × 0.8 efficiency — see Method, "Haul-road maintenance and graders".</p></div></div>`;
+}
 function eqRow(m, kind) {
+  if (kind === 'grader') return `<details class="eq-row" id="eq-${m.id}" data-cls="${m.cls}" data-brand="${esc(m.brand)}" data-q="${esc(`${m.name} ${m.model} ${m.brand} ${m.type} grader`.toLowerCase())}" data-kind="grader">
+    <summary><span class="eq-sw b-${brandKey(m.brand)}"></span><b>${esc(m.name)}</b><small class="eq-type">${esc(m.type)} · ${esc(m.model)}</small><span class="eq-facts"><span>blade ${fmtU('len', m.bladeM, 2)}</span><span>${fmtU('power', m.netKw, 0)}</span><span>${fmtU('kg', m.weightKg, 0)}</span></span></summary>
+    <div class="eq-body">${graderDetail(m)}</div></details>`;
   const isT = kind === 'truck';
   const facts = isT
     ? `<span>${fmtU('kg', m.ratedPayloadKg, 0)}</span><span>${fmtU('vol', m.heapedM3, 0)} heaped</span><span>${fmtU('power', m.netPowerKw, 0)}</span><span>${fmtU('speed', m.topSpeedKmh, 0)}</span>`
@@ -87,13 +100,13 @@ export function openEquipment(id) {
 
 export function renderEquipment(el) {
   if (!el) return;
-  const brands = [...new Set([...TRUCKS, ...LOADERS].map(x => x.brand))].sort();
+  const brands = [...new Set([...TRUCKS, ...LOADERS, ...GRADERS].map(x => x.brand))].sort();
   let h = `<div class="eq-bar"><input type="search" class="eq-q" placeholder="Search model, e.g. 745, 930E, 4100…" value="${esc(eqFilter.q || '')}" aria-label="Search equipment">
     <span class="eq-chips" data-f="cls"><button data-v="">All types</button>${EQ_CLASSES.map(c => `<button data-v="${c.id}">${esc(c.name)}</button>`).join('')}</span>
     <span class="eq-chips" data-f="brand"><button data-v="">All brands</button>${brands.map(b => `<button data-v="${esc(b)}">${esc(b)}</button>`).join('')}</span>
     <span class="eq-count muted"></span></div>`;
   EQ_CLASSES.forEach(c => {
-    const list = (c.group === 'truck' ? TRUCKS : LOADERS).filter(x => x.cls === c.id).sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name, 'en', { numeric: true }));
+    const list = (c.group === 'truck' ? TRUCKS : c.group === 'grader' ? GRADERS : LOADERS).filter(x => x.cls === c.id).sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name, 'en', { numeric: true }));
     if (!list.length) return;
     h += `<section class="eq-sec"><h3>${esc(c.name)} <small class="muted">${list.length}</small></h3>${list.map(m => eqRow(m, c.group)).join('')}</section>`;
   });
@@ -103,14 +116,6 @@ export function renderEquipment(el) {
   h += ref('Materials', `<table class="tbl"><thead><tr><th>Material</th><th>Density at dig face (${unit('dens')})</th><th>Swell dig face → truck</th><th>Loose density in truck (${unit('dens')})</th><th>Bank density for BCM (${unit('dens')})</th><th>Fill factor</th><th style="text-align:left">Source</th></tr></thead><tbody>${MATERIALS.map(m => `<tr><td>${esc(m.name)}</td><td>${fmt('dens', m.digTm3, dd)}</td><td>${m.swellPct} %</td><td>${fmt('dens', looseOf(m), dd)}</td><td>${fmt('dens', m.blasted ? m.bankTm3 : m.digTm3, dd)}${m.blasted ? ' <small>(solid, pre-blast)</small>' : ''}</td><td>${m.fill}</td><td style="text-align:left;white-space:normal">${esc(m.src)}</td></tr>`).join('')}</tbody></table><p class="note">${est} Typical values — replace with your own in-situ density and swell tests.</p>`);
   h += ref('Road types', `<table class="tbl"><thead><tr><th>Road type</th><th>Rolling resistance</th><th>Traction (rubber tyres)</th></tr></thead><tbody>${ROADS.map(r => `<tr><td>${esc(r.name)}</td><td>${r.rr} %</td><td>${r.traction}</td></tr>`).join('')}</tbody></table><p class="note">${esc(ROAD_SRC)}</p>`);
   h += ref('Road surface condition', `<table class="tbl"><thead><tr><th>Surface</th><th>RR added</th><th>RR minimum</th><th>Traction ×</th><th>Traction cap</th><th>Speed cap</th><th style="text-align:left">Basis</th></tr></thead><tbody>${SURFACES.map(w => `<tr><td>${esc(w.name)}</td><td>${w.rrAdd} %</td><td>${w.rrMin} %</td><td>${w.tractionMult}</td><td>${w.tractionMax}</td><td>${w.capKmh ? fmtU('speed', w.capKmh, 0) : '—'}</td><td style="text-align:left;white-space:normal">${esc(w.note)}</td></tr>`).join('')}</tbody></table>`);
-  const gRow = (k, f) => `<tr><th style="text-align:left">${k}</th>${GRADERS.map(g => `<td>${f(g)}</td>`).join('')}</tr>`;
-  h += ref('Motor graders (haul-road maintenance)', `<table class="tbl"><thead><tr><th></th>${GRADERS.map(g => `<th>${esc(g.name)}<br><small>${esc(g.model)}</small></th>`).join('')}</tr></thead><tbody>
-${gRow('Standard blade length', g => fmtU('len', g.bladeM, 2))}${gRow('Blade height', g => fmtU('len', g.bladeHm, 2))}
-${gRow('Base net power', g => fmtU('power', g.netKw, 0))}${gRow('VHP range, net', g => `${g.vhpKw} kW`)}${gRow('Engine', g => esc(g.engine))}
-${gRow('Operating weight', g => fmtU('kg', g.weightKg, 0))}${gRow('Tyres', g => esc(g.tyres))}${gRow('Overall width', g => fmtU('len', g.widthM, 2))}
-${gRow('Overall length', g => fmtU('len', g.lengthM, 2))}${gRow('Wheelbase', g => fmtU('len', g.wheelbaseM, 2))}${gRow('Min. turning radius', g => fmtU('len', g.turnM, 1))}
-${gRow('Top speed forward', g => fmtU('speed', g.topKmh, 1))}${gRow('Forward gear speeds', g => g.gearsF.map(v => fmt('speed', v, 1)).join(' · ') + ' ' + unit('speed'))}${gRow('Fuel tank', g => fmtU('fuel', g.fuelL, 0))}
-</tbody></table><p class="note">${esc(GRADER_SRC)} The model uses the blade length (passes across the road); blading speed 8 km/h (gears 3–4) is a planning value.</p>`);
   h += ref('Grader maintenance', `<table class="tbl"><thead><tr><th>Grading</th><th>Snow penalty removed</th><th>Mud / wet penalty left</th><th>Extra RR</th><th style="text-align:left">Basis</th></tr></thead><tbody>${GRADING.map(g => `<tr><td>${esc(g.name)}</td><td>${Math.round((g.snowClear || 0) * 100)} %</td><td>${(g.keep * 100).toFixed(0)} %</td><td>+${g.rrExtra} %</td><td style="text-align:left;white-space:normal">${esc(g.note)}</td></tr>`).join('')}</tbody></table><p class="note">${est} Planning estimates.</p>`);
   h += ref('Weather (visibility)', `<table class="tbl"><thead><tr><th>Weather</th><th>Speed cap</th><th>Efficiency factor</th><th>Suggested road surface</th><th style="text-align:left">Note</th></tr></thead><tbody>${SKY.map(w => `<tr><td>${esc(w.name)}</td><td>${w.capKmh ? fmtU('speed', w.capKmh, 0) : '—'}</td><td>${w.eff}</td><td>${esc(SURFACES.find(x => x.id === w.surface)?.name || 'unchanged')}</td><td style="text-align:left;white-space:normal">${esc(w.note)}</td></tr>`).join('')}</tbody></table><p class="note">${est} ${esc(VIS_SRC)}</p>`);
   h += ref('Monthly mean air temperature (one-day check default)', `<table class="tbl"><thead><tr>${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map(m => `<th>${m}</th>`).join('')}</tr></thead><tbody><tr>${MONTHLY_TEMP_C.map(t => `<td>${fmt('temp', t, 0)}</td>`).join('')}</tr></tbody></table><p class="note">Fording River Cominco 1981–2010 normals in ${unit('temp')}; used for "Check one weather day" when no temperature is typed. The season schedule uses the monthly climate table instead.</p>`);
