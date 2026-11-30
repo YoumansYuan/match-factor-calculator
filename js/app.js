@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300415';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300415';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf } from './engine.js?v=202611300415';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300415';
-import { renderEquipment, renderMethod } from './docs.js?v=202611300415';
-import { initVisual, updateVisual } from './visual.js?v=202611300415';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300415';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth } from './season.js?v=202611300415';
-import { CLIMATE } from './data/equipment.js?v=202611300415';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300424';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300424';
+import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf } from './engine.js?v=202611300424';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300424';
+import { renderEquipment, renderMethod } from './docs.js?v=202611300424';
+import { initVisual, updateVisual } from './visual.js?v=202611300424';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300424';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth } from './season.js?v=202611300424';
+import { CLIMATE } from './data/equipment.js?v=202611300424';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -634,51 +634,83 @@ function download(name, text, type) {
 }
 
 // ------------------------------------------------------------------ production schedule tab
-let schedView = (() => { try { return localStorage.getItem('mfc-sched') || 'week'; } catch (e) { return 'week'; } })();
 const isoD = ms => new Date(ms).toISOString().slice(0, 10);
 const shortD = iso => { const d = new Date(`${iso}T12:00:00Z`); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`; };
-// Periods (weeks from the start date, or calendar months) with tonnes per working day from the season schedule
+// Calendar months with tonnes per working day from the season schedule (the climate data are monthly)
 function schedRows(sr = seasonResult) {
   if (!sr || !sr.rows.length) return null;
-  const wf = (+state.ops.daysPerYear || 365) / 365, md = matDerived(), target = sr.tc && sr.tc.ok ? sr.tc.tonnes : 0;
-  let rows;
-  if (schedView === 'month') {
-    rows = sr.rows.map(r => ({ label: `${MON[r.m]} ${r.y}`, from: isoD(Date.UTC(r.y, r.m, r.from)), to: isoD(Date.UTC(r.y, r.m, r.from + r.days - 1)), wd: r.workDays, t: r.monthT, temp: r.tempC }));
-  } else {
-    // spread each month's rate over its calendar days, then group by 7 days from the start date
-    const days = []; sr.rows.forEach(r => { for (let d = 0; d < r.days; d++) days.push({ ms: Date.UTC(r.y, r.m, r.from + d), wd: r.workDays / r.days, t: r.monthT / r.days, temp: r.tempC }); });
-    rows = [];
-    for (let i = 0; i < days.length; i += 7) {
-      const w = days.slice(i, i + 7), wd = w.reduce((x, d) => x + d.wd, 0);
-      rows.push({ label: `Week ${rows.length + 1}`, from: isoD(w[0].ms), to: isoD(w.at(-1).ms), wd, t: w.reduce((s, x) => s + x.t, 0), temp: w.reduce((s, x) => s + x.temp, 0) / w.length });
-    }
-  }
+  const md = matDerived(), target = sr.tc && sr.tc.ok ? sr.tc.tonnes : 0;
+  let rows = sr.rows.map(r => {
+    const f = r.days / r.dim, mix = {}; r.types.forEach(t => { mix[t.key] = t.days * f; });
+    return { label: `${MON[r.m]} ${r.y}`, mon: MON[r.m], from: isoD(Date.UTC(r.y, r.m, r.from)), to: isoD(Date.UTC(r.y, r.m, r.from + r.days - 1)), days: r.days,
+      wd: r.workDays, t: r.monthT, temp: r.tempC, mix, sog: Math.min(r.days, r.c.sog1 * f), partial: r.days < r.dim };
+  });
   let cum = 0;
   rows.forEach(r => { if (target) r.t = Math.max(0, Math.min(r.t, target - cum)); cum += r.t; r.cum = cum; r.tpd = r.wd > 0 ? r.t / r.wd : 0; });
   if (target) rows = rows.filter((r, i) => r.t > 0 || i === 0);
   const wd = rows.reduce((s, r) => s + r.wd, 0), tot = rows.reduce((s, r) => s + r.t, 0);
   return { rows, md, target, wd, tot, avg: wd ? tot / wd : 0, finish: sr.finish, sr };
 }
+const niceStep = span => { const raw = span / 4, p = 10 ** Math.floor(Math.log10(raw)), n = raw / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; };
+const dd = v => (v < 0.05 ? '0' : v < 10 ? v.toFixed(1) : v.toFixed(0));
+// Hover card for one month: rate, weather assumed (temperature and day counts) and progress
+function schedTip(r, s) {
+  const { md } = s, m = r.mix, row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+  const vsAvg = s.avg ? (r.tpd / s.avg - 1) * 100 : 0;
+  return `<b>${esc(r.label)}</b> <small>${shortD(r.from)} – ${shortD(r.to)}${r.partial ? ` (${r.days} d)` : ''}</small>
+    <div class="st-big">${fmt('vol', r.tpd / md.bank, 0)} ${bcU()}/day <small>${vsAvg >= 0 ? '+' : '−'}${Math.abs(vsAvg).toFixed(1)} % vs average</small></div>
+    <table>${row('Loose / tonnes', `${fmt('vol', r.tpd / md.loose, 0)} ${lcU()} · ${fmtU('mass', r.tpd, 0)} per day`)}
+    ${row('Working days', r.wd.toFixed(1))}${row('Air temperature', `${fmt('temp', r.temp, 1)} ${unit('temp')} (mean)`)}</table>
+    <div class="st-h">Weather assumed (days in the period)</div>
+    <table>${row('Heavy snow (storm ≥ 5 cm)', dd(m.heavy || 0))}${row('Light snowfall', dd(m.light || 0))}${row('Rain', dd(m.rain || 0))}${row('Dense fog', dd(m.fog || 0))}
+    ${row('Dry, snow-packed road', dd(m.packed || 0))}${row('Dry road', dd(m.dry || 0))}${row('Snow on the ground', dd(r.sog))}</table>
+    <div class="st-h">Progress</div><table>${row(`Moved this month`, `${fmt('vol', r.t / md.bank, 0)} ${bcU()}`)}${row('Cumulative', `${fmt('vol', r.cum / md.bank, 0)} ${bcU()}${s.target ? ` · ${(r.cum / s.target * 100).toFixed(0)} % of target` : ''}`)}</table>`;
+}
 function renderSchedule() {
   const el = $('#sched-out'); if (!el) return;
-  $$('#sched-view button').forEach(b => b.classList.toggle('active', b.dataset.v === schedView));
   const s = schedRows();
   if (!s) { el.innerHTML = '<p class="note">Set a start date in the top bar to see the schedule.</p>'; return; }
   const { rows, md } = s, bc = t => fmt('vol', t / md.bank, 0), lc = t => fmt('vol', t / md.loose, 0);
-  const max = Math.max(...rows.map(r => r.tpd / md.bank), 1), W = 1000, H = 130, bw = W / rows.length;
-  const bars = rows.map((r, i) => { const h = r.tpd / md.bank / max * (H - 26); return `<rect x="${(i * bw + bw * 0.12).toFixed(1)}" y="${(H - 16 - h).toFixed(1)}" width="${(bw * 0.76).toFixed(1)}" height="${h.toFixed(1)}"><title>${esc(r.label)} (${shortD(r.from)} – ${shortD(r.to)}): ${bc(r.tpd)} ${bcU()}/day</title></rect>`; }).join('');
-  const step = Math.max(1, Math.ceil(rows.length / 14));
-  const ticks = rows.map((r, i) => (i % step === 0 || (i === rows.length - 1 && i % step >= step * 0.6) ? `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 3}" text-anchor="middle">${schedView === 'month' ? MON[+r.from.slice(5, 7) - 1] : shortD(r.from)}</text>` : '')).join('');
+  // zoomed axis: from just below the lowest month to just above the highest, so month-to-month changes are visible
+  const vals = rows.map(r => toDisp('vol', r.tpd / md.bank)), avgV = toDisp('vol', s.avg / md.bank);
+  const vmin = Math.min(...vals), vmax = Math.max(...vals), span = Math.max(vmax - vmin, vmax * 0.04, 1), st = niceStep(span * 1.6);
+  const lo = Math.max(0, Math.floor((vmin - span * 0.35) / st) * st), hi = Math.ceil((vmax + span * 0.25) / st) * st;
+  const W = 1000, H = 230, L = 58, T = 14, B = 34, bw = (W - L - 8) / rows.length, Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let grid = ''; for (let v = lo; v <= hi + 1e-9; v += st) grid += `<line x1="${L}" x2="${W - 8}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="g"/><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end">${Math.round(v).toLocaleString('en-US')}</text>`;
+  const bars = rows.map((r, i) => {
+    const v = vals[i], x = L + i * bw, y = Y(v), below = v < avgV - 1e-9, wbar = Math.min(bw * 0.7, 90), xb = x + (bw - wbar) / 2;
+    return `<g class="sb" data-i="${i}"><rect class="hit" x="${x.toFixed(1)}" y="${T}" width="${bw.toFixed(1)}" height="${H - T - B}"/>
+      <rect class="bar ${below ? 'lo' : ''}" x="${xb.toFixed(1)}" y="${y.toFixed(1)}" width="${wbar.toFixed(1)}" height="${(H - B - y).toFixed(1)}" rx="2"/>
+      <text class="v" x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle">${Math.round(v).toLocaleString('en-US')}</text>
+      <text x="${(x + bw / 2).toFixed(1)}" y="${H - B + 15}" text-anchor="middle">${r.mon}</text>
+      <text class="t" x="${(x + bw / 2).toFixed(1)}" y="${H - B + 28}" text-anchor="middle">${fmt('temp', r.temp, 0)}°</text></g>`;
+  }).join('');
+  const avgLine = `<line x1="${L}" x2="${W - 8}" y1="${Y(avgV).toFixed(1)}" y2="${Y(avgV).toFixed(1)}" class="avg"/><text class="avgt" x="${W - 10}" y="${(Y(avgV) - 5).toFixed(1)}" text-anchor="end">average ${Math.round(avgV).toLocaleString('en-US')}</text>`;
   const fin = s.finish ? `finishes <b>${s.finish.date}</b> after <b>${s.finish.workDays.toFixed(0)} working days</b>` : (s.target ? '<b>target not reached</b> by the end of the window' : `${s.wd.toFixed(0)} working days in the window`);
+  const best = rows.reduce((a, r) => (r.tpd > a.tpd ? r : a)), worst = rows.reduce((a, r) => (r.tpd < a.tpd ? r : a));
   el.innerHTML = `<div class="sched-sum">
       <div><span>Start</span><b>${shortD(rows[0].from)}</b></div><div><span>${s.finish ? 'Finish' : 'Window ends'}</span><b>${shortD(rows.at(-1).to)}</b></div>
       <div><span>Working days</span><b>${s.wd.toFixed(0)}</b></div><div><span>Average per working day</span><b>${bc(s.avg)} ${bcU()}</b><small>${lc(s.avg)} ${lcU()} · ${fmtU('mass', s.avg, 0)}</small></div>
       <div><span>Total moved</span><b>${bc(s.tot)} ${bcU()}</b><small>${lc(s.tot)} ${lcU()} · ${fmtU('mass', s.tot, 0)}</small></div></div>
-    <p class="note">${esc(levelLabel(state.season.level))} · ${fin}. Production per working day already includes every shift of the day and all time losses.</p>
-    <svg viewBox="0 0 ${W} ${H}" class="sched-chart" role="img" aria-label="${bcU()} per working day by period"><line x1="0" x2="${W}" y1="${H - 16}" y2="${H - 16}"/>${bars}${ticks}</svg>
-    <div class="tblwrap"><table class="tbl sched-tbl"><thead><tr><th>${schedView === 'month' ? 'Month' : 'Week'}</th><th>Dates</th><th>Working days</th><th>Air temp (${unit('temp')})</th><th>${bcU()} / day</th><th>${lcU()} / day</th><th>${unit('mass')} / day</th><th>Period ${bcU()}</th><th>Cumulative ${bcU()}</th>${s.target ? '<th>% of target</th>' : ''}</tr></thead><tbody>
-      ${rows.map(r => `<tr><td>${esc(r.label)}</td><td>${shortD(r.from)} – ${shortD(r.to)}</td><td>${r.wd.toFixed(1)}</td><td>${fmt('temp', r.temp, 0)}</td><td><b>${bc(r.tpd)}</b></td><td>${lc(r.tpd)}</td><td>${fmt('mass', r.tpd, 0)}</td><td>${bc(r.t)}</td><td>${bc(r.cum)}</td>${s.target ? `<td>${(r.cum / s.target * 100).toFixed(0)} %</td>` : ''}</tr>`).join('')}
-      </tbody><tfoot><tr><td>Whole schedule</td><td>${shortD(rows[0].from)} – ${shortD(rows.at(-1).to)}</td><td>${s.wd.toFixed(0)}</td><td></td><td><b>${bc(s.avg)}</b></td><td>${lc(s.avg)}</td><td>${fmt('mass', s.avg, 0)}</td><td>${bc(s.tot)}</td><td></td>${s.target ? '<td></td>' : ''}</tr></tfoot></table></div>`;
+    <p class="note">${esc(levelLabel(state.season.level))} · ${fin}. Production per working day already includes every shift of the day and all time losses.${rows.length > 1 ? ` Best month ${esc(best.label)} (${bc(best.tpd)}), worst ${esc(worst.label)} (${bc(worst.tpd)}): ${((best.tpd / worst.tpd - 1) * 100).toFixed(1)} % apart.` : ''}</p>
+    <div class="sched-chart-wrap"><svg viewBox="0 0 ${W} ${H}" class="sched-chart" role="img" aria-label="${bcU()} per working day by month">
+      <text x="10" y="${T + (H - T - B) / 2}" transform="rotate(-90 10 ${T + (H - T - B) / 2})" text-anchor="middle" class="ax">${bcU()} per working day</text>
+      ${grid}${bars}${avgLine}</svg><div class="sched-tip" hidden></div>
+      <p class="note">The axis starts at ${Math.round(lo).toLocaleString('en-US')}, not zero, so the month-to-month change is easy to see. Faded bars are below the schedule average. Hover a month for the weather assumed.</p></div>
+    <div class="tblwrap"><table class="tbl sched-tbl"><thead><tr><th>Month</th><th>Dates</th><th>Working days</th><th>Air temp (${unit('temp')})</th><th>Snow days</th><th>Fog days</th><th>${bcU()} / day</th><th>${lcU()} / day</th><th>${unit('mass')} / day</th><th>Month ${bcU()}</th><th>Cumulative ${bcU()}</th>${s.target ? '<th>% of target</th>' : ''}</tr></thead><tbody>
+      ${rows.map((r, i) => `<tr data-i="${i}"><td>${esc(r.label)}</td><td>${shortD(r.from)} – ${shortD(r.to)}</td><td>${r.wd.toFixed(1)}</td><td>${fmt('temp', r.temp, 0)}</td><td>${dd((r.mix.heavy || 0) + (r.mix.light || 0))}</td><td>${dd(r.mix.fog || 0)}</td><td><b>${bc(r.tpd)}</b></td><td>${lc(r.tpd)}</td><td>${fmt('mass', r.tpd, 0)}</td><td>${bc(r.t)}</td><td>${bc(r.cum)}</td>${s.target ? `<td>${(r.cum / s.target * 100).toFixed(0)} %</td>` : ''}</tr>`).join('')}
+      </tbody><tfoot><tr><td>Whole schedule</td><td>${shortD(rows[0].from)} – ${shortD(rows.at(-1).to)}</td><td>${s.wd.toFixed(0)}</td><td></td><td>${dd(rows.reduce((a, r) => a + (r.mix.heavy || 0) + (r.mix.light || 0), 0))}</td><td>${dd(rows.reduce((a, r) => a + (r.mix.fog || 0), 0))}</td><td><b>${bc(s.avg)}</b></td><td>${lc(s.avg)}</td><td>${fmt('mass', s.avg, 0)}</td><td>${bc(s.tot)}</td><td></td>${s.target ? '<td></td>' : ''}</tr></tfoot></table></div>`;
+  // hover: chart month or table row → tooltip + highlight both
+  const wrap = el.querySelector('.sched-chart-wrap'), tip = wrap.querySelector('.sched-tip');
+  const hl = i => { el.querySelectorAll('.sb').forEach(g => g.classList.toggle('on', +g.dataset.i === i)); el.querySelectorAll('.sched-tbl tbody tr').forEach(t => t.classList.toggle('on', +t.dataset.i === i)); };
+  el.querySelectorAll('.sb').forEach(g => {
+    g.addEventListener('mouseenter', () => { const i = +g.dataset.i; tip.innerHTML = schedTip(rows[i], s); tip.hidden = false; hl(i);
+      const gb = g.querySelector('.hit').getBoundingClientRect(), wb = wrap.getBoundingClientRect(), tw = tip.offsetWidth;
+      let x = gb.left - wb.left + gb.width / 2 + 14; if (x + tw > wb.width) x = gb.left - wb.left + gb.width / 2 - tw - 14;
+      tip.style.left = `${Math.max(0, x)}px`; tip.style.top = '10px'; });
+    g.addEventListener('mouseleave', () => { tip.hidden = true; hl(-1); });
+  });
+  el.querySelectorAll('.sched-tbl tbody tr').forEach(t => { t.addEventListener('mouseenter', () => hl(+t.dataset.i)); t.addEventListener('mouseleave', () => hl(-1)); });
 }
 
 // ------------------------------------------------------------------ scenario name + one-page report
@@ -794,11 +826,10 @@ function wire() {
   $$('#calc-sub button').forEach(b => b.onclick = () => switchView(() => setSub(b.dataset.sub)));
   window.addEventListener('resize', setHdrH);
   $('#btn-export').onclick = exportCSV;
-  $$('#sched-view button').forEach(b => b.onclick = () => { schedView = b.dataset.v; try { localStorage.setItem('mfc-sched', schedView); } catch (e) { /* ignore */ } renderSchedule(); });
   $('#sched-csv').onclick = () => { const s = schedRows(); if (!s) return; const q = v => `"${String(v).replace(/"/g, '""')}"`;
-    const L = [['Period', 'From', 'To', 'Working days', `Avg air temp (${unit('temp')})`, `${unit('mass')}/day`, `${bcU()}/day`, `${lcU()}/day`, `Period ${unit('mass')}`, `Period ${bcU()}`, `Period ${lcU()}`, `Cumulative ${unit('mass')}`, '% of target'].map(q).join(',')];
-    s.rows.forEach(r => L.push([r.label, r.from, r.to, r.wd.toFixed(1), fmt('temp', r.temp, 1), fmt('mass', r.tpd, 0), fmt('vol', r.tpd / s.md.bank, 0), fmt('vol', r.tpd / s.md.loose, 0), fmt('mass', r.t, 0), fmt('vol', r.t / s.md.bank, 0), fmt('vol', r.t / s.md.loose, 0), fmt('mass', r.cum, 0), s.target ? (r.cum / s.target * 100).toFixed(1) : ''].map(q).join(',')));
-    download(`${fileSafe(scenarioName())} - schedule by ${schedView}.csv`, L.join('\n'), 'text/csv'); };
+    const L = [['Month', 'From', 'To', 'Working days', `Avg air temp (${unit('temp')})`, 'Snow days', 'Fog days', `${unit('mass')}/day`, `${bcU()}/day`, `${lcU()}/day`, `Month ${unit('mass')}`, `Month ${bcU()}`, `Month ${lcU()}`, `Cumulative ${unit('mass')}`, '% of target'].map(q).join(',')];
+    s.rows.forEach(r => L.push([r.label, r.from, r.to, r.wd.toFixed(1), fmt('temp', r.temp, 1), dd((r.mix.heavy || 0) + (r.mix.light || 0)), dd(r.mix.fog || 0), fmt('mass', r.tpd, 0), fmt('vol', r.tpd / s.md.bank, 0), fmt('vol', r.tpd / s.md.loose, 0), fmt('mass', r.t, 0), fmt('vol', r.t / s.md.bank, 0), fmt('vol', r.t / s.md.loose, 0), fmt('mass', r.cum, 0), s.target ? (r.cum / s.target * 100).toFixed(1) : ''].map(q).join(',')));
+    download(`${fileSafe(scenarioName())} - production schedule.csv`, L.join('\n'), 'text/csv'); };
   $('#btn-print').onclick = () => window.print();
   window.addEventListener('beforeprint', () => { buildReport(); printTitle = document.title; document.title = scenarioName(); });
   window.addEventListener('afterprint', () => { if (printTitle) document.title = printTitle; });

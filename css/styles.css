@@ -547,16 +547,23 @@ details.sub > summary { cursor: pointer; font-size: 12px; color: var(--ink-2); f
 .sched-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 12px; }
 .sched-head h2 { margin: 0 0 4px; } .sched-head p { margin: 0; max-width: 760px; font-size: 13px; }
 .sched-ctl { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
-#sched-view { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-#sched-view button { border: 0; background: var(--panel); color: var(--ink); padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-#sched-view button.active { background: var(--ink); color: var(--bg); }
 .sched-sum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 8px; }
 .sched-sum > div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .sched-sum span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .sched-sum b { display: block; font-size: 18px; } .sched-sum small { color: var(--muted); }
-.sched-chart { display: block; width: 100%; height: auto; margin: 6px 0 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-.sched-chart rect { fill: var(--accent); } .sched-chart rect:hover { fill: var(--accent-ink); }
-.sched-chart line { stroke: var(--line); } .sched-chart text { font-size: 10px; fill: var(--muted); }
+.sched-chart-wrap { position: relative; margin: 6px 0 12px; }
+.sched-chart-wrap > .note { margin: 4px 0 0; }
+.sched-chart { display: block; width: 100%; height: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.sched-chart text { font-size: 10px; fill: var(--muted); } .sched-chart text.v { fill: var(--ink); font-weight: 600; } .sched-chart text.t { font-size: 9px; }
+.sched-chart text.ax { font-size: 10px; }
+.sched-chart line.g { stroke: var(--line); } .sched-chart line.avg { stroke: var(--ink-2); stroke-dasharray: 5 4; } .sched-chart text.avgt { fill: var(--ink-2); font-size: 10px; }
+.sched-chart .hit { fill: transparent; } .sched-chart .bar { fill: var(--accent); } .sched-chart .bar.lo { fill: var(--accent); opacity: .5; }
+.sched-chart .sb { cursor: default; } .sched-chart .sb.on .hit { fill: var(--panel-2); } .sched-chart .sb.on .bar { stroke: var(--ink); stroke-width: 1.5; }
+.sched-tip { position: absolute; z-index: 5; width: 290px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 10px 12px; font-size: 12.5px; pointer-events: none; }
+.sched-tip small { color: var(--muted); } .sched-tip .st-big { font-size: 17px; font-weight: 700; margin: 4px 0 6px; } .sched-tip .st-big small { font-size: 12px; font-weight: 500; }
+.sched-tip table { width: 100%; border-collapse: collapse; } .sched-tip th { text-align: left; font-weight: 500; color: var(--ink-2); padding: 1.5px 8px 1.5px 0; } .sched-tip td { text-align: right; font-weight: 600; padding: 1.5px 0; white-space: nowrap; }
+.sched-tip .st-h { margin: 7px 0 2px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.sched-tbl tbody tr.on td { background: var(--accent-soft); }
 .sched-tbl td:not(:first-child):not(:nth-child(2)), .sched-tbl th:not(:first-child):not(:nth-child(2)) { text-align: right; }
 .sched-tbl td:nth-child(2), .sched-tbl th:nth-child(2) { text-align: left; }
 .sched-tbl tfoot td { font-weight: 600; border-top: 2px solid var(--line); }
