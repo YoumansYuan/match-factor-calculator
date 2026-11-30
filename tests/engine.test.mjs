@@ -133,8 +133,10 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   near('floor → factor 1.1', setupFactor({ ...base, setup: 'floor' }).factor, 1.1, 0);
   near('no setup → factor 1 (old inputs unchanged)', setupFactor(base).factor, 1, 0);
   const ops = { frozenCycleMult: 1.1 };
-  near('bench cycle (swing 60°) = 32 s', loaderCycleS({ ...base, setup: 'bench', benchHeightM: 4.5 }, m390, ops, false), 32, 1e-9);
-  near('floor cycle (swing 110°) = (32 + 2) × 1.1', loaderCycleS({ ...base, setup: 'floor' }, m390, ops, false), 37.4, 1e-9);
+  // swing (P&H table, SME Table 10.3-2): production 90° = 0.92, 60° = 1.07, 110° = 0.8433 → cycle × 0.92 / production
+  near('bench cycle (swing 60°) = 32 × 0.92 / 1.07', loaderCycleS({ ...base, setup: 'bench', benchHeightM: 4.5 }, m390, ops, false), 32 * 0.92 / 1.07, 1e-6);
+  near('floor cycle (swing 110°) = 32 × 0.92 / 0.8433 × 1.1', loaderCycleS({ ...base, setup: 'floor' }, m390, ops, false), 32 * 0.92 / (0.88 - 0.11 / 3) * 1.1, 1e-6);
+  near('swing 90° with condition C = handbook cycle', loaderCycleS({ ...base, swingDeg: 90 }, m390, ops, false), 32, 1e-9);
 }
 
 // Loading side: single-side counts spot as loader busy time (Excel / MIME 333), double-side does not (Burt & Caccetta)
@@ -149,7 +151,7 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   const s1 = mk('single'), s2 = mk('double');
   near('Excel scenario 1 cycle 23.83 min (same inputs)', s1.trucks[0].ct / 60, 23.83, 0.3);
   near('single-side MF ≈ Excel 1.175', s1.mf, 1.175, 0.02);
-  near('double-side MF = 8 × 2.5 / cycle', s2.mf, 8 * 150 / s2.trucks[0].ct, 1e-9);
+  near('double-side MF = 8 × (2.5 + 0.5 × 1.0 spot) / cycle', s2.mf, 8 * (150 + 30) / s2.trucks[0].ct, 1e-9);
   near('single-side loader capacity = load × 60 / 3.5 min', s1.prod.loaderCapTph, s1.trucks[0].loadT * 60 / 3.5, 0.5);
 }
 
@@ -193,10 +195,15 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   near('dry material → no bonding', frostMaterial(2.1, 0).strength, 0, 0);
   const months = monthsFrom('2026-09-01', '2027-08-31', 12);
   const fr = frostSeries(months, (y, m) => climateMonth(m, 0).tmean, fm);
-  const mar = fr[6], apr = fr[7], jul = fr[10];
-  near('typical year: dig-face frost ≈ 2 m by March', mar.digM, 2.0, 0.4);
+  const jan = fr[4], mar = fr[6], apr = fr[7], jul = fr[10];
+  // dig face: only the last 30 days of frost (block exposed ~30 d, snow cleared) → about 1 m in January at the station
+  near('typical year: dig-face frost ≈ 1 m in January (30-day exposed face)', jan.digM, 1.0, 0.25);
+  near('… less in March than in January', mar.digM < jan.digM ? 1 : 0, 1, 0);
+  const full = frostSeries(months, (y, m) => climateMonth(m, 0).tmean, fm, { exposeDays: 365 });
+  near('… whole-season exposure (undisturbed ground) ≈ 2 m by March', full[6].digM, 2.0, 0.4);
   near('… thawed out by late summer', fr[11].digM, 0, 0.05);
-  near('… road break-up mostly in April (days)', apr.breakupDays, 26, 8);
+  near('… road break-up in the first half of April (days)', apr.breakupDays, 14, 6);
+  near('… none in May', fr[8].breakupDays, 0, 0);
   near('… no break-up in July', jul.breakupDays, 0, 0);
   const fe = frostEffect({ setup: 'bench', benchHeightM: 4 }, { frostDepthM: 2, frostStrength: fm.strength }, {});
   near('2 m frost on a 4 m bench → 50 % frozen', fe.share, 0.5, 1e-9);
@@ -206,6 +213,35 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   const mix = dayMix(climateMonth(3, 0), 30, 20), thaw = mix.find(t => t.key === 'thaw');
   near('break-up days enter the April day mix', thaw ? thaw.days : 0, 20, 1e-6);
   near('… and the day mix still sums to the month', mix.reduce((a, t) => a + t.days, 0), 30, 1e-6);
+}
+
+// SME Mining Engineering Handbook (2011) cross-checks
+{
+  const { production, expectedRate, passRange, swingProd } = await import('../js/engine.js');
+  const { effGrading, GRADING, MATERIALS: MATS } = await import('../js/data/equipment.js');
+  // §4.9 Example 3: 11.5 m³ bucket, 2,400 kg/m³, 55 % swell, fill 0.90 → 16.0 t per bucket
+  near('SME Ex.3 bucket load (t)', 11.5 * 2400 / 1.55 * 0.9 / 1000, 16.0, 0.05);
+  // Example 4: 60 m³ body / (11.5 × 0.85) = 6.14 → 6 passes; 6 × 42 s = 4.20 min; cycle 29.08 min; 6 trucks → MF 0.866
+  near('SME Ex.4 passes (rule of thumb)', passCount(60 / (11.5 * 0.85), 'third'), 6, 0);
+  near('SME Ex.4 cycle = 4.20 + 15.37 + 1.20 + 7.51 + 0.80 min', 4.20 + 15.37 + 1.20 + 7.51 + 0.80, 29.08, 1e-9);
+  near('SME Ex.4 MF = 6 × 4.20 / 29.08 (loader waits 0.65 min)', matchFactor([{ n: 6, ct: 29.08 * 60 }], [{ n: 1 }], [[4.20 * 60]]), 4.20 / 4.85, 0.001);
+  // §6.6 Table 6.6-2: 5 trucks at 70 %, loader able to serve 4 → 3.33 operating trucks
+  const tr = [{ n: 5, A: 0.7, loadT: 1, ct: 1 }], ld = [{ count: 1, A: 1 }];
+  near('SME Table 6.6-2: 5 units at 70 %, 4 operators → 3.33', expectedRate(tr, ld, [[0.25]]), 3.33, 0.01);
+  // one excavator at 88 %, 6 trucks at 88 %, balanced: expected output = 0.88 × simple product
+  const t6 = [{ n: 6, A: 0.88, loadT: 1, ct: 6 }], l1 = [{ count: 1, A: 0.88 }];
+  const pr = production(t6, l1, [[1]], { jobEff: 1, utilization: 1 });
+  near('binomial: balanced 1 × 6 fleet at 88 % loses 12 %', pr.availLoss, 0.12, 0.002);
+  near('binomial: availability 100 % → no loss', production([{ ...t6[0], A: 1 }], [{ count: 1, A: 1 }], [[1]], { jobEff: 1, utilization: 1 }).availLoss, 0, 1e-12);
+  near('pass range rope shovel 3–5', passRange({ cls: 'shovel' })[1], 5, 0);
+  near('pass range excavator 4–7', passRange({ cls: 'backhoe' })[0], 4, 0);
+  near('swing table 70° = 100 %', swingProd(70), 1.0, 1e-9);
+  // grader shortage: coverage 0 → no grader, 0.5 → half way
+  const sh = GRADING.find(g => g.id === 'shift');
+  near('grader coverage 0 → keep = no grader', effGrading(sh, 0).keep, 1, 1e-9);
+  near('grader coverage 0.5 → rrExtra half way 0.3 → 1.0', effGrading(sh, 0.5).rrExtra, 0.65, 1e-9);
+  near('grader coverage 1 → unchanged', effGrading(sh, 1).snowClear, sh.snowClear, 0);
+  near('coal in-situ 1.30 (user), SME swell factor 1.35', MATS.find(m => m.id === 'coal').digTm3, 1.30, 0);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

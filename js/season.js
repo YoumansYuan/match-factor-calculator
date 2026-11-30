@@ -6,7 +6,7 @@
 // The cautious ↔ optimistic slider moves every monthly value from its median (P50) towards the value of a
 // 1-in-10 bad year (P90 of snow/rain days, P10 of temperature) or a 1-in-10 good year (the opposite).
 // Values never go outside the range seen in the station's own records.
-import { CLIMATE } from './data/equipment.js?v=202611300527';
+import { CLIMATE } from './data/equipment.js?v=202611300608';
 
 export const LAPSE_C_PER_M = 0.006; // standard environmental lapse rate, °C per m of elevation
 export const CLIMATE_KEYS = ['tmean', 'pr02', 'sn02', 'sn5', 'sog1', 'fog'];
@@ -93,12 +93,12 @@ export function monthsFrom(startISO, endISO, maxMonths = 36) {
 
 // Run the schedule. dayTonnes(type, month) must return tonnes per working day for that day type.
 // Returns month rows with tonnes, cumulative tonnes and (if a target is given) the finish date.
-export function runSchedule({ start, end, level = 0, overrides = {}, targetT = 0, workFrac = 1, elevM, dayTonnes, climate = CLIMATE, frostMat = null, frost = true }) {
+export function runSchedule({ start, end, level = 0, overrides = {}, targetT = 0, workFrac = 1, elevM, dayTonnes, climate = CLIMATE, frostMat = null, frost = true, frostP = null }) {
   const months = monthsFrom(start, end, end ? 60 : 36);
   const tAdj = elevM != null && isFinite(elevM) ? -LAPSE_C_PER_M * (elevM - climate.elevM) : 0;
   const rows = []; let cum = 0, finish = null;
   // frozen dig face (only with a moisture content) and road break-up (always) from the same monthly temperatures
-  const fr = frost ? frostSeries(months, (y, m) => climateMonth(m, level, overrides, climate).tmean + tAdj, frostMat) : [];
+  const fr = frost ? frostSeries(months, (y, m) => climateMonth(m, level, overrides, climate).tmean + tAdj, frostMat, frostP || FROST) : [];
   for (const [i, mo] of months.entries()) {
     const c = climateMonth(mo.m, level, overrides, climate);
     const tempC = c.tmean + tAdj;
@@ -134,9 +134,17 @@ export const FROST = {
   satLo: 0.2, satHi: 0.8, // degree of saturation at which ice bonding starts / is complete (judgement)
   cycleMax: 0.25,     // dig cycle × (1 + 0.25) when the whole face is frozen at full ice bonding (FM 5-434 frozen factor 0.7–0.8)
   fillMax: 0.15,      // bucket fill × (1 − 0.15) at the same (CAT fill: soil 80–100 % vs poorly blasted rock 60–75 %)
-  road: { dryTm3: 2.1, waterPct: 3, kWmK: 2.5, startM: 0.25, drainM: 1.0 }, // rock-fill road; break-up while the thaw front is 0.25–1.0 m deep
+  exposeDays: 30,     // the block being dug has lain open (snow cleared) for about this long; frost builds up only over that window
+  springC: -3,        // spring starts when the month's mean is above −3 °C: from then on daytime thaw counts (daily spread σ)
+  sigmaC: 4.5,        // spread of daily mean temperatures within a month, °C (estimate)
+  // rock-fill road (wearing course with fines on rock fill): break-up while the thaw front is 0.25–0.75 m deep
+  road: { dryTm3: 2.1, waterPct: 5, kWmK: 2.5, startM: 0.25, drainM: 0.75 },
   seasonStartMonth: 7, // freezing season counted from 1 August
 };
+const phi = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+const Phi = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+// expected thawing degree-days per day for a month with mean T when daily means scatter with σ (warm days above 0 °C count)
+export const thawDD = (T, sd = FROST.sigmaC) => sd * phi(T / sd) + T * Phi(T / sd);
 // Kersten (1949) thermal conductivity, average of the silt-clay and sand-gravel forms (till sits between them), W/m·K
 export function kersten(dryKgM3, wPct, frozen) {
   const g = dryKgM3 * 0.062428, w = Math.max(1, wPct), BTU = 1.7307 * 0.0833;
@@ -160,20 +168,29 @@ const depth = (k, n, ddC, L, P) => (L > 0 && ddC > 0 ? P.lambda * Math.sqrt(2 * 
 // spring break-up days (days inside the window when the rock-fill road's thaw front is between startM and drainM / its frost).
 export function frostSeries(months, tempOf, mat, P = FROST) {
   if (!months.length) return [];
+  P = { ...FROST, ...P, road: { ...FROST.road, ...(P.road || {}) } };
   const R = P.road, rw = R.waterPct / 100, rDry = R.dryTm3 * 1000, rL = 333.7e3 * rDry * rw;
   let y = months[0].y, m = P.seasonStartMonth; if (months[0].m < m) y -= 1;
-  const out = new Map(); let FI = 0, TI = 0;
+  const out = new Map(); let FI = 0, TI = 0, spring = false;
+  const N = Math.max(1, Math.round(+P.exposeDays || 365));
+  const ringF = new Array(N).fill(0), ringT = new Array(N).fill(0); let ri = 0, wF = 0, wT = 0;
   const last = months.at(-1), key = (yy, mm) => yy * 12 + mm;
   while (key(y, m) <= key(last.y, last.m)) {
     if (m === P.seasonStartMonth) { FI = 0; TI = 0; }
+    if (m === 0) spring = false;
     const T = tempOf(y, m), dim = daysInMonth(y, m);
+    if (m <= 6 && T > P.springC) spring = true;
+    const thaw = m <= 6 ? (spring ? thawDD(T, P.sigmaC) : Math.max(0, T)) : 0; // thaw from the top counts from 1 January
     const days = [];
     for (let d = 1; d <= dim; d++) {
-      FI += Math.max(0, -T); if (m <= 6) TI += Math.max(0, T); // thaw from the top is counted from 1 January
-      const dig = mat && mat.L > 0 ? Math.max(0, depth(mat.kF, P.nFreeze, FI, mat.L, P) - depth(mat.kU, P.nThaw, TI, mat.L, P)) : 0;
+      const f = Math.max(0, -T);
+      FI += f; TI += thaw;
+      // dig face: only the frost built up while the block being dug lay open (last exposeDays days)
+      wF += f - ringF[ri]; wT += thaw - ringT[ri]; ringF[ri] = f; ringT[ri] = thaw; ri = (ri + 1) % N;
+      const dig = mat && mat.L > 0 ? Math.max(0, depth(mat.kF, P.nFreeze, wF, mat.L, P) - depth(mat.kU, P.nThaw, wT, mat.L, P)) : 0;
       const rX = depth(R.kWmK, P.nFreeze, FI, rL, P), rZ = depth(R.kWmK, P.nThaw, TI, rL, P);
       const brk = rX > R.startM && rZ >= R.startM && rZ < Math.min(rX, R.drainM);
-      days.push({ d, dig, rX, brk });
+      days.push({ d, dig, rX: Math.max(0, rX - rZ), brk }); // road: frozen layer still left below the thawed top
     }
     out.set(key(y, m), days);
     m += 1; if (m > 11) { m = 0; y += 1; }
@@ -186,8 +203,8 @@ export function frostSeries(months, tempOf, mat, P = FROST) {
 }
 
 // Frozen dig-face thickness on one date (single-day check, and the reference day of the main result)
-export function frostAt(dateISO, { level = 0, overrides = {}, tAdj = 0, climate = CLIMATE, frostMat = null } = {}) {
+export function frostAt(dateISO, { level = 0, overrides = {}, tAdj = 0, climate = CLIMATE, frostMat = null, frostP = FROST } = {}) {
   const d = new Date(`${dateISO}T12:00:00Z`); if (isNaN(d) || !frostMat) return 0;
   const mo = { y: d.getUTCFullYear(), m: d.getUTCMonth(), from: d.getUTCDate(), days: 1 };
-  return frostSeries([mo], (y, m) => climateMonth(m, level, overrides, climate).tmean + tAdj, frostMat)[0].digM;
+  return frostSeries([mo], (y, m) => climateMonth(m, level, overrides, climate).tmean + tAdj, frostMat, frostP)[0].digM;
 }

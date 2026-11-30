@@ -1,9 +1,9 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202611300527';
-import { hToClock } from './conditions.js?v=202611300527';
-import { byId } from './engine.js?v=202611300527';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202611300527';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202611300608';
+import { hToClock } from './conditions.js?v=202611300608';
+import { byId } from './engine.js?v=202611300608';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202611300608';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -456,6 +456,9 @@ function renderPop() {
       <div class="grid g2">
         <label><span>Road type ${api.infoHTML('road')}</span><select data-bind="site.roadId">${ROADS.map(x => `<option value="${x.id}" ${x.id === st.site.roadId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
         <label><span>Grader maintenance ${api.infoHTML('grading')}</span><select data-bind="site.gradingId">${GRADING.map(x => `<option value="${x.id}" ${x.id === st.site.gradingId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+        <label>Grader model<select data-bind="site.graderModelId">${GRADERS.map(x => `<option value="${x.id}" ${x.id === st.site.graderModelId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+        <label>Number of graders<input type="number" min="0" step="1" data-bind="site.graderCount" placeholder="recommended"></label>
+        <p class="note span2" id="pop-grader">${api.graderText()}</p>
         <label class="check"><input type="checkbox" data-bind="site.waterTruck"> Water truck for dust control ${api.infoHTML('water')}</label>
         <label>Speed limit <span class="u">(${unit('speed')})</span><input type="number" step="1" data-bind="site.speedLimitKmh" data-q="speed"></label>
         <label>Downhill speed limit <span class="u">(${unit('speed')})</span><input type="number" step="1" data-bind="site.downhillLimitKmh" data-q="speed"></label>
@@ -518,6 +521,7 @@ function refreshPopLive() {
   const el = document.getElementById('pop-live'); if (!el || !popCtx) return;
   const k = popCtx.split(':')[0];
   const pf = document.getElementById('pop-frost'); if (pf) pf.innerHTML = api.frostText();
+  const pg = document.getElementById('pop-grader'); if (pg) pg.innerHTML = api.graderText();
   el.innerHTML = k === 'loader' ? setupNote(+popCtx.split(':')[1]) : k === 'material' ? matNote() + `<br>${api.targetText()}` : k === 'road' ? roadNote() : k === 'shift' ? api.waterfallHTML(api.waterfall()) : el.innerHTML;
 }
 function openPop(ctx) { popCtx = ctx; renderPop(); }

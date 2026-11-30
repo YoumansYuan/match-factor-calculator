@@ -48,6 +48,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.541, // rear axle share, empty
     driverWeightFracLoaded: 0.696, // rear axle share, loaded
     loadingHeightM: 4.39,
+    widthM: 6.1, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
     tires: '27.00R49 (E4)',
     fuelTankL: 1137,
     rimpull: [[0, 58], [3, 47], [5, 37], [6.6, 28], [8.5, 23], [9.5, 21], [11.5, 16.5], [13, 14.5], [15.6, 12], [18, 10.5], [21, 9.0], [25, 7.6], [28, 6.8], [32, 6.0], [36, 5.4], [40, 4.9], [46, 4.3], [52, 3.9], [58, 3.4], [62, 2.8], [65, 1.4]],
@@ -82,6 +83,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.10, // 745C value; current-model loading height not published on cat.com
+    widthM: 3.48, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
     bodyRaiseS: 12,
     bodyLowerS: 10,
     tires: '29.5R25 radial (×6)',
@@ -118,6 +120,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.34, // dump body side-rail height
+    widthM: 3.65, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
     bodyRaiseS: 12,
     bodyLowerS: 7,
     tires: '29.5R25 radial (×6)',
@@ -155,6 +158,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.25,
+    widthM: 3.43, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
     bodyRaiseS: 12,
     bodyLowerS: 10,
     tires: '29.5R25',
@@ -185,6 +189,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.65,
+    widthM: 3.95, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
     bodyRaiseS: 13,
     bodyLowerS: 10,
     tires: '33.25R29',
@@ -215,6 +220,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.52,
     driverWeightFracLoaded: 0.67,
     loadingHeightM: 6.26,
+    widthM: 7.3, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
     tires: '50/80R57',
     fuelTankL: 4542,
     rimpull: null, retarder: null, retarderKw: 3207, retarderCapT: 'stall',
@@ -242,6 +248,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.52,
     driverWeightFracLoaded: 0.67,
     loadingHeightM: 6.65,
+    widthM: 8.7, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
     tires: '53/80R63',
     fuelTankL: 4542,
     rimpull: null, retarder: null, retarderKw: 4026, retarderCapT: 'stall',
@@ -269,6 +276,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.52,
     driverWeightFracLoaded: 0.67,
     loadingHeightM: 7.09,
+    widthM: 9.6, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
     tires: '59/80R63',
     fuelTankL: 5300,
     rimpull: null, retarder: null, retarderKw: 4476, retarderCapT: 'stall',
@@ -296,6 +304,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.528,
     driverWeightFracLoaded: 0.667,
     loadingHeightM: 7.0,
+    widthM: 9.8, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
     tires: '59/80R63',
     fuelTankL: 3785,
     rimpull: null, retarder: null, retarderKw: 3760, retarderCapT: 'stall',
@@ -460,7 +469,7 @@ export const MATERIALS = [
   { id: 'soil', name: 'Soil', digTm3: 2.02, swellPct: 26, fill: 1.00, moisturePct: '', frostOn: false, src: 'CAT47 p.30-6 "Earth — wet excavated": bank 2 020, loose 1 600 kg/m³ (swell 26 %). Fill: moist loam 100–110 %.' },
   { id: 'till', name: 'Till (glacial)', digTm3: 2.10, swellPct: 30, fill: 0.90, moisturePct: 9.4, frostOn: true, moistureSrc: 'Moisture 9.4 % = mean of 6 site till samples, as-received water content 4.9–14.9 % (site lab data supplied by the user, 2026-11-30).', src: 'Glacial till in-situ 2.1 t/m³, swell 30 % (site planning value set by the user 2026-11-27 — estimate — not in CAT table; nearest "Clay & gravel"). Fill: "Soil, boulders, roots" 80–100 %. Verify with site tests.' },
   { id: 'rehandle', name: 'Rehandle (blasted rock)', digTm3: 2.30, swellPct: 0, bankTm3: 2.99, fill: 0.90, blasted: true, rehandle: true, moisturePct: '', frostOn: false, src: 'Blasted rock that has already been dumped once (stockpile / temporary dump) and is moved again: loose density 2.3 t/m³ per user, no further swell. Fill factor 0.9 (loosened, no digging out of the muck pile; Komatsu 15A-9 "well blasted rock" 0.90–0.95 for shovels) — estimate.' },
-  { id: 'coal', name: 'Coal', digTm3: 1.75, swellPct: 35, fill: 0.95, moisturePct: '', frostOn: false, src: 'Loose density 1.3 t/m³ per user; swell 35 % from CAT47 bituminous load factor 0.74 → in-situ ≈ 1.75 t/m³.' },
+  { id: 'coal', name: 'Coal', digTm3: 1.30, swellPct: 35, fill: 0.90, moisturePct: '', frostOn: false, src: 'In-situ (bank) density 1.3 t/m³ per user (2026-11-30), close to SME Handbook Table 10.4-1 bituminous coal 1.25 t/m³; swell factor 1.35 and fillability 0.90 from the same table (Atkinson 1992).' },
 ];
 export const looseOf = m => (+m.digTm3) / (1 + (+m.swellPct || 0) / 100);
 
@@ -493,13 +502,33 @@ export const SURFACES = [
 export const GRADING = [
   // keep = share of the wet/mud surface penalty that remains; snowClear = share of the snow penalty removed (RR, traction and the
   // snow speed cap; ice gets half of it from sanding). Planning estimates.
-  { id: 'none', name: 'No grader', keep: 1.0, rrExtra: 1.0, snowClear: 0, note: 'Ruts, spillage and windrows build up through the shift (+1 % RR). Snow stays on the road.' },
-  { id: 'shift', name: 'Graded once per shift', keep: 0.7, rrExtra: 0.3, snowClear: 0.3, note: 'Removes about 30 % of the snow/mud penalty on average over the shift.' },
-  { id: 'twice', name: 'Graded twice per shift', keep: 0.55, rrExtra: 0.15, snowClear: 0.45, note: 'About 45 % of the snow/mud penalty removed on average.' },
-  { id: 'dedicated', name: 'Dedicated grader on the haul road', keep: 0.4, rrExtra: 0, snowClear: 0.6, note: 'Continuous clean-up of snow, mud and spillage (Tannant 2001 stresses routine grading).' },
-  { id: 'plow', name: 'Dedicated grader + snow plow & sander through snowfall', keep: 0.4, rrExtra: 0, snowClear: 0.85, note: 'Snow cleared while it falls and the road sanded: most of the snow penalty and speed cap removed; ice partly treated by sanding.' },
-  { id: 'plow2', name: 'Full winter program (2 graders, plow truck, sander)', keep: 0.3, rrExtra: 0, snowClear: 0.95, note: 'Road kept close to bare through snowfall; only a small residual snow penalty.' },
+  // intervalH = hours between two bladings of the whole haul road that the program needs ('shift' = once per shift);
+  // with a grader fleet entered, the share of that blading actually done (coverage) blends the effect towards 'No grader'.
+  { id: 'none', name: 'No grader', keep: 1.0, rrExtra: 1.0, snowClear: 0, intervalH: 0, note: 'Ruts, spillage and windrows build up through the shift (+1 % RR). Snow stays on the road.' },
+  { id: 'shift', name: 'Graded once per shift', keep: 0.7, rrExtra: 0.3, snowClear: 0.3, intervalH: 'shift', note: 'Removes about 30 % of the snow/mud penalty on average over the shift.' },
+  { id: 'twice', name: 'Graded twice per shift', keep: 0.55, rrExtra: 0.15, snowClear: 0.45, intervalH: 'half', note: 'About 45 % of the snow/mud penalty removed on average.' },
+  { id: 'dedicated', name: 'Dedicated grader on the haul road', keep: 0.4, rrExtra: 0, snowClear: 0.6, intervalH: 4, note: 'Continuous clean-up of snow, mud and spillage, whole road about every 4 h (Tannant 2001 stresses routine grading).' },
+  { id: 'plow', name: 'Dedicated grader + snow plow & sander through snowfall', keep: 0.4, rrExtra: 0, snowClear: 0.85, intervalH: 3, note: 'Snow cleared while it falls and the road sanded: most of the snow penalty and speed cap removed; ice partly treated by sanding.' },
+  { id: 'plow2', name: 'Full winter program (graders, plow truck, sander)', keep: 0.3, rrExtra: 0, snowClear: 0.95, intervalH: 2, note: 'Road kept close to bare through snowfall; only a small residual snow penalty.' },
 ];
+// Motor graders for haul-road maintenance. Blade = moldboard length (the model number is the blade length in feet).
+export const GRADERS = [
+  { id: 'cat14m', name: 'CAT 14M', bladeM: 4.3, note: '14 ft (4.3 m) moldboard' },
+  { id: 'cat16m', name: 'CAT 16M', bladeM: 4.9, note: '16 ft (4.9 m) moldboard' },
+  { id: 'cat18m', name: 'CAT 18M', bladeM: 5.5, note: '18 ft (5.5 m) moldboard' },
+  { id: 'cat24m', name: 'CAT 24M', bladeM: 7.3, note: '24 ft (7.3 m) moldboard' },
+];
+// Blading assumptions (planning values): Thompson (SME Handbook 2011, Fig. 10.6-17) — routine blading at 8 km/h, typical
+// 0.75 km of road maintained per grader operating hour; CAT Handbook grader production: effective blade = blade × cos(blade
+// angle) − 0.6 m overlap. Road width: Thompson Table 10.6-1, two lanes = 3.5 × width of the widest truck.
+export const GRADER_ASSUME = { speedKmh: 8, eff: 0.8, angleDeg: 30, overlapM: 0.6, availability: 0.85, laneFactor: 3.5, tkmPerGrader: 45000 };
+// Grader effect after a grader shortage: coverage c (0–1) of the program's blading is done; the rest behaves like 'No grader'.
+export function effGrading(g, coverage = 1) {
+  const c = Math.max(0, Math.min(1, coverage ?? 1)), n = GRADING[0];
+  if (!g || c >= 1) return g;
+  const mix = k => n[k] + c * ((g[k] ?? n[k]) - n[k]);
+  return { ...g, keep: mix('keep'), rrExtra: mix('rrExtra'), snowClear: mix('snowClear'), coverage: c };
+}
 
 // Weather = sky & visibility. Speed cap applies to the whole haul; efficiency multiplies production once.
 export const SKY = [
@@ -563,8 +592,13 @@ export const KOM_CYCLE_FACTOR = {
 // the other side while the current one is loaded, so the loader is busy only for the load (Burt & Caccetta 2007/2008).
 export const LOADING_SIDES = [
   { id: 'single', name: 'Single side (excavator waits while each truck spots)', short: 'single-side', note: 'Trucks are loaded on one side only: the excavator waits while each truck turns and backs in, so the spot time counts as excavator time in the match factor and excavator capacity (MIME 333 "shovel loading time" = spot + load).' },
-  { id: 'double', name: 'Double side (next truck spots while one is loaded)', short: 'double-side', note: 'Trucks are loaded on both sides: the next truck spots while the current one is loaded, so the excavator is busy only for the loading passes (Burt & Caccetta). Needs room at the face for two trucks.' },
+  { id: 'double', name: 'Double side (next truck spots while one is loaded)', short: 'double-side', note: 'Trucks are loaded on both sides: the next truck spots while the current one is loaded, but about half of the exchange time is still lost (swinging to the other side, the first pass, clean-up). SME Handbook 2011: truck-exchange factor 0.8 single side vs 0.9 double side; two-sided loading gains 5–10 % in practice. Needs a face at least ~80 m wide.' },
 ];
+
+// Swing angle → loading-tool production (P&H Mining Equipment 2006, in SME Mining Engineering Handbook 2011, Table 10.3-2).
+// Cycle multiplier = production at the job condition's reference swing ÷ production at the actual swing.
+export const SWING_PROD = [[45, 1.26], [50, 1.16], [60, 1.07], [70, 1.00], [100, 0.88], [130, 0.77], [180, 0.70]];
+export const JOB_SWING_REF = { A: 45, B: 60, C: 90, D: 120, E: 150 };
 
 // Brand and class for filters and pickers (filled in for models that do not set them)
 export const TRUCK_CLASSES = [{ id: 'rigid', name: 'Rigid body trucks' }, { id: 'adt', name: 'Articulated trucks (ADT)' }];

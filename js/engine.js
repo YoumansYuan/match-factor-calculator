@@ -2,7 +2,7 @@
 // Methods follow MIME 333 Ch.3 (Mitri & Sasmito), the Caterpillar Performance Handbook Ed.47,
 // the Komatsu Specifications & Application Handbook Ed.32 and Burt & Caccetta (2007, corrigendum 2008).
 
-import { TRUCKS, LOADERS, ROADS, SURFACES, GRADING, CONDITIONS, SETUPS, KOM_CYCLE_FACTOR } from './data/equipment.js?v=202611300527';
+import { TRUCKS, LOADERS, ROADS, SURFACES, GRADING, CONDITIONS, SETUPS, KOM_CYCLE_FACTOR, SWING_PROD, JOB_SWING_REF, effGrading } from './data/equipment.js?v=202611300608';
 
 export const G = 9.81;
 const BETA = 0.268;  // kg fuel / kW·h (MIME 333 formula sheet)
@@ -28,7 +28,8 @@ export function interp(table, x) {
 export function resolveRoad(site) {
   const road = byId(ROADS, site.roadId) || ROADS[1];
   const w = byId(SURFACES, site.surfaceId ?? site.weatherId) || SURFACES[0];
-  const g = byId(GRADING, site.gradingId) || { id: 'n/a', name: 'not set', keep: 1, rrExtra: 0, snowClear: 0 };
+  // a grader fleet that cannot keep up with the program (coverage < 1) moves the effect towards 'No grader'
+  const g = effGrading(byId(GRADING, site.gradingId), site.graderCoverage) || { id: 'n/a', name: 'not set', keep: 1, rrExtra: 0, snowClear: 0 };
   const rrSet = site.rrOverride != null && site.rrOverride !== '', muSet = site.tractionOverride != null && site.tractionOverride !== '';
   let rr = rrSet ? +site.rrOverride : road.rr;
   let mu = muSet ? +site.tractionOverride : road.traction;
@@ -226,11 +227,17 @@ export function loaderCycleS(loader, model, ops, frozen) {
   if (loader.cycleOverrideS) return +loader.cycleOverrideS;
   const cond = byId(CONDITIONS, loader.conditionId) || CONDITIONS[1];
   const base = model.cycleS[loader.jobCond || 'C'];
-  const sw = swingOf(loader);
-  const swingAdj = Math.max(0, sw - 90) / 10 - Math.max(0, 60 - sw) / 10; // Komatsu: +1 s per 10° extra swing
   const fm = typeof frozen === 'number' ? frozen : frozen ? ops.frozenCycleMult : 1;
-  return Math.max(8, (base + swingAdj) * setupFactor(loader).factor * cond.cycleMult * fm);
+  return Math.max(8, base * swingFactor(loader) * setupFactor(loader).factor * cond.cycleMult * fm);
 }
+// Swing angle: P&H production table (SME Handbook 2011, Table 10.3-2), relative to the swing the job condition assumes
+export const swingProd = deg => interp(SWING_PROD, Math.max(45, Math.min(180, +deg)));
+export function swingFactor(loader) {
+  const ref = JOB_SWING_REF[loader.jobCond || 'C'] ?? 90;
+  return swingProd(ref) / swingProd(swingOf(loader));
+}
+// Recommended passes per truck (SME Handbook 2011: hydraulic excavators / loaders 4–7, rope shovels 3–5)
+export const passRange = model => model && model.cls === 'shovel' ? [3, 5] : [4, 7];
 
 export function passCount(raw, rule) {
   if (rule === 'exact') return raw;
@@ -325,7 +332,8 @@ export function computeScenario(input) {
     const loadT = pairs.reduce((s, p, j) => s + p.loadT * w[j], 0) / wsum;
     const loadTimeS = pairs.reduce((s, p, j) => s + p.loadTimeS * w[j], 0) / wsum;
     pairs.forEach((p, j) => {
-      if (p.n > 6 || p.n < 3) warnings.push(`${truck.name} × ${loaders[j].model.name}: ${(+p.n).toFixed(ops.passRule === 'exact' ? 1 : 0)} passes — outside the 3–6 pass range usually recommended.`);
+      const [pLo, pHi] = passRange(loaders[j].model);
+      if (p.n > pHi + 1e-9 || p.n < pLo - 1e-9) warnings.push(`${truck.name} × ${loaders[j].model.name}: ${(+p.n).toFixed(ops.passRule === 'exact' ? 1 : 0)} passes — outside the ${pLo}–${pHi} passes recommended for ${loaders[j].model.cls === 'shovel' ? 'rope shovels' : 'excavators'} (SME Handbook).`);
       if (i === 0 && p.frost && p.frost.share * p.frost.strength > 0.6) warnings.push(`${loaders[j].model.name}: ${(p.frost.share * 100).toFixed(0)} % of the ${p.frost.faceH.toFixed(1)} m face is frozen with strong ice bonding — frozen ground this deep may need ripping or blasting before it can be dug.`);
       if (p.overloadPct > 10) warnings.push(`${truck.name} × ${loaders[j].model.name}: payload ${p.overloadPct.toFixed(0)} % over rated (CAT 10/10/20 policy: ≤ 10 % of loads may exceed +10 %).`);
       if (loaders[j].setup === 'bench' && +loaders[j].benchHeightM > 0 && +loaders[j].benchHeightM < truck.loadingHeightM - 1) warnings.push(`${loaders[j].model.name} bench (${(+loaders[j].benchHeightM).toFixed(1)} m) is well below the ${truck.name} rail height (${truck.loadingHeightM.toFixed(1)} m): the bucket still has to lift over the rail — bench ≈ rail height works best.`);
@@ -347,8 +355,9 @@ export function computeScenario(input) {
   });
 
   // loader busy time per truck: single-side loading → the loader waits while the truck spots, so spot counts;
-  // double-side loading → the next truck spots while the current one is loaded (Burt & Caccetta: load time only)
-  const lt = trucks.map(t => t.pairs.map((p, j) => p.loadTimeS + (loaders[j].loadingSide === 'single' ? t.spotS : 0)));
+  // double-side loading → the next truck spots while the current one is loaded, but about half of the exchange is still lost
+  // (SME Handbook 2011: truck-exchange factor 0.8 single side vs 0.9 double side; two-sided loading +5–10 %)
+  const lt = trucks.map(t => t.pairs.map((p, j) => p.loadTimeS + (loaders[j].loadingSide === 'double' ? DOUBLE_SIDE_SPOT : 1) * t.spotS));
   const mfNominal = matchFactor(trucks.map(t => ({ n: t.n, ct: t.ct })), loaders.map(l => ({ n: l.count })), lt);
   const mfAvail = matchFactor(trucks.map(t => ({ n: t.n * t.A, ct: t.ct })), loaders.map(l => ({ n: l.count * l.A })), lt);
   const mf = ops.mfUseAvailability ? mfAvail : mfNominal;
@@ -376,20 +385,61 @@ export function computeScenario(input) {
   };
 }
 
-export function production(trucks, loaders, lt, ops) {
-  // truck-only standby (fuelling/service) reduces truck time; loader-stopping standby is in utilization
-  const truckRate = trucks.reduce((s, t) => s + t.n * t.A * t.loadT / t.ct, 0) * (ops.bunching ?? 1) * (ops.truckUtil ?? 1); // t/s
-  const fleetLoad = trucks.reduce((s, t) => s + t.n * t.A * t.loadT, 0);
+export const DOUBLE_SIDE_SPOT = 0.5; // share of the truck spot time the loader still loses with double-side loading
+// Binomial probabilities of k = 0…n units being available (each independently with availability a)
+function binom(n, a) {
+  const out = []; let c = 1;
+  for (let k = 0; k <= n; k++) { out.push(c * a ** k * (1 - a) ** (n - k)); c = c * (n - k) / (k + 1); }
+  return out;
+}
+// Truck and loader rate (t/s) with kT[i] trucks and kL[j] loaders available
+function ratesAt(trucks, loaders, lt, kT, kL, tf) {
+  let truckRate = 0, fleetLoad = 0;
+  trucks.forEach((t, i) => { truckRate += kT[i] * t.loadT / t.ct; fleetLoad += kT[i] * t.loadT; });
   let loaderRate = 0;
   loaders.forEach((l, j) => {
-    const ltj = trucks.reduce((s, t, i) => s + t.n * t.A * lt[i][j], 0);
-    if (ltj > 0) loaderRate += l.count * l.A / ltj * fleetLoad;
+    const ltj = trucks.reduce((s, t, i) => s + kT[i] * lt[i][j], 0);
+    if (ltj > 0) loaderRate += kL[j] / ltj * fleetLoad;
   });
-  const theo = Math.min(truckRate, loaderRate);
+  return { truckRate: truckRate * tf, loaderRate };
+}
+// Expected output over the availability states (SME Handbook 2011 §6.6, binomial fleet availability): when an excavator is
+// down its trucks stand or move to another excavator, and spare trucks cannot make up for a down excavator. Trucks are
+// pooled across the excavators (dispatch). Falls back to the mean-availability formula for very large fleets.
+export function expectedRate(trucks, loaders, lt, tf = 1) {
+  const groups = [...trucks.map(t => ({ n: Math.round(t.n), a: t.A })), ...loaders.map(l => ({ n: Math.round(l.count), a: l.A }))];
+  const states = groups.reduce((s, g) => s * (g.n + 1), 1);
+  const nT = trucks.length;
+  if (states > 2e5 || groups.some(g => Math.abs(g.n - Math.round(g.n)) > 1e-9)) return null;
+  const P = groups.map(g => binom(g.n, Math.max(0, Math.min(1, g.a))));
+  const k = new Array(groups.length).fill(0);
+  let E = 0;
+  const rec = (gi, pr) => {
+    if (pr < 1e-12) return;
+    if (gi === groups.length) {
+      const r = ratesAt(trucks, loaders, lt, k.slice(0, nT), k.slice(nT), tf);
+      E += pr * Math.min(r.truckRate, r.loaderRate); return;
+    }
+    for (let x = 0; x <= groups[gi].n; x++) { k[gi] = x; rec(gi + 1, pr * P[gi][x]); }
+  };
+  rec(0, 1);
+  return E;
+}
+
+export function production(trucks, loaders, lt, ops) {
+  // truck-only standby (fuelling/service) reduces truck time; loader-stopping standby is in utilization
+  const tf = (ops.bunching ?? 1) * (ops.truckUtil ?? 1);
+  // capacities with every unit at its mean availability (shown as the theoretical truck / loader capacity)
+  const cap = ratesAt(trucks, loaders, lt, trucks.map(t => t.n * t.A), loaders.map(l => l.count * l.A), tf);
+  const truckRate = cap.truckRate, loaderRate = cap.loaderRate;
+  const meanTheo = Math.min(truckRate, loaderRate);
+  const ex = ops.binomialAvail === false ? null : expectedRate(trucks, loaders, lt, tf);
+  const theo = ex == null ? meanTheo : Math.min(ex, meanTheo);
   const tph = theo * 3600 * ops.jobEff * ops.utilization * (ops.condFactor ?? 1);
   const shiftT = tph * ops.shiftH;
   return {
     truckCapTph: truckRate * 3600, loaderCapTph: loaderRate * 3600, theoTph: theo * 3600, tph,
+    availLoss: meanTheo > 0 ? 1 - theo / meanTheo : 0, // output lost because breakdowns of trucks and excavators do not line up
     shiftT, dayT: shiftT * ops.shiftsPerDay, yearT: shiftT * ops.shiftsPerDay * ops.daysPerYear,
     loaderEff: loaderRate > 0 ? theo / loaderRate : 0, truckEff: truckRate > 0 ? theo / truckRate : 0,
     bottleneck: truckRate < loaderRate ? 'trucks (loaders wait)' : 'loaders (trucks queue)',
