@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611301951';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611301951';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611301951';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611301951';
-import { renderEquipment, renderMethod } from './docs.js?v=202611301951';
-import { initVisual, updateVisual } from './visual.js?v=202611301951';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611301951';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611301951';
-import { CLIMATE } from './data/equipment.js?v=202611301951';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611302016';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611302016';
+import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611302016';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611302016';
+import { renderEquipment, renderMethod } from './docs.js?v=202611302016';
+import { initVisual, updateVisual } from './visual.js?v=202611302016';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611302016';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611302016';
+import { CLIMATE } from './data/equipment.js?v=202611302016';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -847,22 +847,23 @@ function reportGantt(wf) {
 // Bank volume per working day, month by month (quarters when the schedule is long)
 function reportMonths(sr, md, avgBcm) {
   if (!sr || !sr.rows.length) return '';
-  let cols = sr.rows.map(x => ({ lab: MON[x.m], y: String(x.y).slice(2), v: x.perDay / md.bank, d: x.workDays, t: x.tempC, part: x.partial || x.days < (x.dim || 28) * 0.6, cum: x.cum }));
+  let cols = sr.rows.map(x => ({ lab: MON[x.m], y: String(x.y).slice(2), v: x.perDay / md.bank, d: x.workDays, t: x.tempC, tot: x.monthT / md.bank }));
   const byQ = cols.length > 18;
-  if (byQ) { const q = {}; sr.rows.forEach(x => { const k = `Q${Math.floor(x.m / 3) + 1}`, kk = k + x.y; const o = (q[kk] = q[kk] || { lab: k, y: String(x.y).slice(2), vd: 0, d: 0, t: 0, n: 0 }); o.vd += x.perDay / md.bank * x.workDays; o.d += x.workDays; o.t += x.tempC; o.n++; }); cols = Object.values(q).map(o => ({ ...o, v: o.d ? o.vd / o.d : 0, t: o.t / o.n })); }
+  if (byQ) { const q = {}; sr.rows.forEach(x => { const k = `Q${Math.floor(x.m / 3) + 1}`, kk = k + x.y; const o = (q[kk] = q[kk] || { lab: k, y: String(x.y).slice(2), vd: 0, d: 0, t: 0, n: 0 }); o.vd += x.perDay / md.bank * x.workDays; o.d += x.workDays; o.tot = (o.tot || 0) + x.monthT / md.bank; o.t += x.tempC; o.n++; }); cols = Object.values(q).map(o => ({ ...o, v: o.d ? o.vd / o.d : 0, t: o.t / o.n })); }
   cols = cols.slice(0, 24);
-  const W = 520, H = 128, padL = 4, padB = 26, top = 12, vals = cols.map(c => c.v), vmax = Math.max(...vals, avgBcm) * 1.08, vmin = Math.max(0, Math.min(...vals) * 0.8);
+  const W = 520, H = 134, padL = 4, padB = 34, top = 12, vals = cols.map(c => c.v), vmax = Math.max(...vals, avgBcm) * 1.08, vmin = Math.max(0, Math.min(...vals) * 0.8);
   const bw = (W - padL) / cols.length, Y = v => top + (1 - (v - vmin) / (vmax - vmin || 1)) * (H - padB - top);
   const bars = cols.map((c, i) => {
     const x = padL + i * bw + bw * 0.14, w = bw * 0.72, y = Y(c.v);
     return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${(H - padB - y).toFixed(1)}" rx="1.5" class="${c.v < avgBcm * 0.985 ? 'm-lo' : 'm-hi'}"/>
       <text x="${(x + w / 2).toFixed(1)}" y="${(y - 2.5).toFixed(1)}" text-anchor="middle" class="m-v">${fmt('vol', c.v, 0)}</text>
       <text x="${(x + w / 2).toFixed(1)}" y="${H - padB + 9}" text-anchor="middle" class="m-l">${c.lab} ${c.y}</text>
-      <text x="${(x + w / 2).toFixed(1)}" y="${H - padB + 18}" text-anchor="middle" class="m-t">${fmt('temp', c.t, 0)}°</text>`;
+      <text x="${(x + w / 2).toFixed(1)}" y="${H - padB + 18}" text-anchor="middle" class="m-t">${fmt('temp', c.t, 0)}°</text>
+      <text x="${(x + w / 2).toFixed(1)}" y="${H - padB + 27}" text-anchor="middle" class="m-t">${c.tot >= 1e5 ? `${fmt('vol', c.tot / 1000, 0)}k` : fmt('vol', c.tot, 0)} · ${c.d.toFixed(1)} d</text>`;
   }).join('');
   const ya = Y(avgBcm);
   return `<svg viewBox="0 0 ${W} ${H}" class="pr-months-svg">${bars}<line x1="0" x2="${W}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}" class="m-avg"/></svg>
-    <p class="pr-note">${bcU()} per working day${byQ ? ' (quarter averages)' : ''}, all shifts and losses included · dashed line = average ${fmt('vol', avgBcm, 0)} · lighter bars are below average · mean air temperature under each bar · axis starts at ${fmt('vol', vmin, 0)}, not zero.</p>`;
+    <p class="pr-note">${bcU()} per working day${byQ ? ' (quarter averages)' : ''}, all shifts and losses included (bar label) · under each bar: mean air temperature, then the period total ${bcU()} and its working days · dashed line = average ${fmt('vol', avgBcm, 0)} · lighter bars are below average · axis starts at ${fmt('vol', vmin, 0)}, not zero.</p>`;
 }
 // Finish window for the report: optimistic (slider −1) to cautious (+1) finish date, with the current slider position marked
 function finishWindow(tgt) {
@@ -874,6 +875,21 @@ function finishWindow(tgt) {
     <b>${esc(lo.date)} <i>→</i> ${hi ? esc(hi.date) : `after ${esc(se.end || 'the schedule end')}`}</b>
     <div class="pr-wbar"><i style="left:${(pos * 100).toFixed(1)}%"></i></div><div class="pr-wlab"><span>optimistic · ${lo.workDays.toFixed(0)} d</span><span>cautious · ${hi ? hi.workDays.toFixed(0) : '?'} d</span></div>
     <small>Marker = this plan: <em>${esc(cur.date)}</em>, ${cur.workDays.toFixed(0)} working days from ${esc(tgt.start)} (${esc(levelLabel(se.level).toLowerCase())})</small></div>`;
+}
+// Shrink the report so it always fits one Letter page (7.6 × 10.2 in printable): measure it off-screen at print width,
+// then zoom it down (and widen it by the same factor so it still fills the page width).
+function fitReport() {
+  const el = $('#print-report'); if (!el) return;
+  const pageW = 7.6 * 96, pageH = 10.1 * 96;
+  el.style.removeProperty('--pr-zoom'); el.style.width = '';
+  let z = 1;
+  for (let k = 0; k < 3; k++) {
+    el.style.cssText = `display:block;position:absolute;left:-20000px;top:0;visibility:hidden;width:${pageW / z}px`;
+    const h = el.scrollHeight * z; el.style.cssText = '';
+    if (h <= pageH) break;
+    z = Math.max(0.6, z * pageH / h * 0.995);
+  }
+  el.style.width = `${pageW / z}px`; el.style.setProperty('--pr-zoom', z.toFixed(3));
 }
 function buildReport() {
   const el = $('#print-report'), r = result; if (!el || !r) return;
@@ -974,7 +990,7 @@ function wire() {
     s.rows.forEach(r => L.push([r.label, r.from, r.to, r.wd.toFixed(1), fmt('temp', r.temp, 1), dd((r.mix.heavy || 0) + (r.mix.light || 0)), dd(r.mix.fog || 0), dd(r.mix.thaw || 0), fmt('len', r.frostM, 2), fmt('mass', r.tpd, 0), fmt('vol', r.tpd / s.md.bank, 0), fmt('vol', r.tpd / s.md.loose, 0), fmt('mass', r.t, 0), fmt('vol', r.t / s.md.bank, 0), fmt('vol', r.t / s.md.loose, 0), fmt('mass', r.cum, 0), s.target ? (r.cum / s.target * 100).toFixed(1) : ''].map(q).join(',')));
     download(`${fileSafe(scenarioName())} - production schedule.csv`, L.join('\n'), 'text/csv'); };
   $('#btn-print').onclick = () => window.print();
-  window.addEventListener('beforeprint', () => { buildReport(); printTitle = document.title; document.title = scenarioName(); });
+  window.addEventListener('beforeprint', () => { buildReport(); fitReport(); printTitle = document.title; document.title = scenarioName(); });
   window.addEventListener('afterprint', () => { if (printTitle) document.title = printTitle; });
   $('#btn-save').onclick = () => { state.name = scenarioName(); renderBound(); save(); download(`${fileSafe(state.name)}.json`, JSON.stringify(state, null, 1), 'application/json'); };
   $('#scenario-file').onchange = async e => {
