@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300646';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300646';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300646';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300646';
-import { renderEquipment, renderMethod } from './docs.js?v=202611300646';
-import { initVisual, updateVisual } from './visual.js?v=202611300646';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300646';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300646';
-import { CLIMATE } from './data/equipment.js?v=202611300646';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300654';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300654';
+import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300654';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300654';
+import { renderEquipment, renderMethod } from './docs.js?v=202611300654';
+import { initVisual, updateVisual } from './visual.js?v=202611300654';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300654';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300654';
+import { CLIMATE } from './data/equipment.js?v=202611300654';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {

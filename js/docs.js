@@ -1,5 +1,5 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300646';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300646';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202611300654';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300654';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -103,6 +103,14 @@ export function renderEquipment(el) {
   h += ref('Materials', `<table class="tbl"><thead><tr><th>Material</th><th>Density at dig face (${unit('dens')})</th><th>Swell dig face → truck</th><th>Loose density in truck (${unit('dens')})</th><th>Bank density for BCM (${unit('dens')})</th><th>Fill factor</th><th style="text-align:left">Source</th></tr></thead><tbody>${MATERIALS.map(m => `<tr><td>${esc(m.name)}</td><td>${fmt('dens', m.digTm3, dd)}</td><td>${m.swellPct} %</td><td>${fmt('dens', looseOf(m), dd)}</td><td>${fmt('dens', m.blasted ? m.bankTm3 : m.digTm3, dd)}${m.blasted ? ' <small>(solid, pre-blast)</small>' : ''}</td><td>${m.fill}</td><td style="text-align:left;white-space:normal">${esc(m.src)}</td></tr>`).join('')}</tbody></table><p class="note">${est} Typical values — replace with your own in-situ density and swell tests.</p>`);
   h += ref('Road types', `<table class="tbl"><thead><tr><th>Road type</th><th>Rolling resistance</th><th>Traction (rubber tyres)</th></tr></thead><tbody>${ROADS.map(r => `<tr><td>${esc(r.name)}</td><td>${r.rr} %</td><td>${r.traction}</td></tr>`).join('')}</tbody></table><p class="note">${esc(ROAD_SRC)}</p>`);
   h += ref('Road surface condition', `<table class="tbl"><thead><tr><th>Surface</th><th>RR added</th><th>RR minimum</th><th>Traction ×</th><th>Traction cap</th><th>Speed cap</th><th style="text-align:left">Basis</th></tr></thead><tbody>${SURFACES.map(w => `<tr><td>${esc(w.name)}</td><td>${w.rrAdd} %</td><td>${w.rrMin} %</td><td>${w.tractionMult}</td><td>${w.tractionMax}</td><td>${w.capKmh ? fmtU('speed', w.capKmh, 0) : '—'}</td><td style="text-align:left;white-space:normal">${esc(w.note)}</td></tr>`).join('')}</tbody></table>`);
+  const gRow = (k, f) => `<tr><th style="text-align:left">${k}</th>${GRADERS.map(g => `<td>${f(g)}</td>`).join('')}</tr>`;
+  h += ref('Motor graders (haul-road maintenance)', `<table class="tbl"><thead><tr><th></th>${GRADERS.map(g => `<th>${esc(g.name)}<br><small>${esc(g.model)}</small></th>`).join('')}</tr></thead><tbody>
+${gRow('Standard blade length', g => fmtU('len', g.bladeM, 2))}${gRow('Blade height', g => fmtU('len', g.bladeHm, 2))}
+${gRow('Base net power', g => fmtU('power', g.netKw, 0))}${gRow('VHP range, net', g => `${g.vhpKw} kW`)}${gRow('Engine', g => esc(g.engine))}
+${gRow('Operating weight', g => fmtU('kg', g.weightKg, 0))}${gRow('Tyres', g => esc(g.tyres))}${gRow('Overall width', g => fmtU('len', g.widthM, 2))}
+${gRow('Overall length', g => fmtU('len', g.lengthM, 2))}${gRow('Wheelbase', g => fmtU('len', g.wheelbaseM, 2))}${gRow('Min. turning radius', g => fmtU('len', g.turnM, 1))}
+${gRow('Top speed forward', g => fmtU('speed', g.topKmh, 1))}${gRow('Forward gear speeds', g => g.gearsF.map(v => fmt('speed', v, 1)).join(' · ') + ' ' + unit('speed'))}${gRow('Fuel tank', g => fmtU('fuel', g.fuelL, 0))}
+</tbody></table><p class="note">${esc(GRADER_SRC)} The model uses the blade length (passes across the road); blading speed 8 km/h (gears 3–4) is a planning value.</p>`);
   h += ref('Grader maintenance', `<table class="tbl"><thead><tr><th>Grading</th><th>Snow penalty removed</th><th>Mud / wet penalty left</th><th>Extra RR</th><th style="text-align:left">Basis</th></tr></thead><tbody>${GRADING.map(g => `<tr><td>${esc(g.name)}</td><td>${Math.round((g.snowClear || 0) * 100)} %</td><td>${(g.keep * 100).toFixed(0)} %</td><td>+${g.rrExtra} %</td><td style="text-align:left;white-space:normal">${esc(g.note)}</td></tr>`).join('')}</tbody></table><p class="note">${est} Planning estimates.</p>`);
   h += ref('Weather (visibility)', `<table class="tbl"><thead><tr><th>Weather</th><th>Speed cap</th><th>Efficiency factor</th><th>Suggested road surface</th><th style="text-align:left">Note</th></tr></thead><tbody>${SKY.map(w => `<tr><td>${esc(w.name)}</td><td>${w.capKmh ? fmtU('speed', w.capKmh, 0) : '—'}</td><td>${w.eff}</td><td>${esc(SURFACES.find(x => x.id === w.surface)?.name || 'unchanged')}</td><td style="text-align:left;white-space:normal">${esc(w.note)}</td></tr>`).join('')}</tbody></table><p class="note">${est} ${esc(VIS_SRC)}</p>`);
   h += ref('Monthly mean air temperature (one-day check default)', `<table class="tbl"><thead><tr>${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map(m => `<th>${m}</th>`).join('')}</tr></thead><tbody><tr>${MONTHLY_TEMP_C.map(t => `<td>${fmt('temp', t, 0)}</td>`).join('')}</tr></tbody></table><p class="note">Fording River Cominco 1981–2010 normals in ${unit('temp')}; used for "Check one weather day" when no temperature is typed. The season schedule uses the monthly climate table instead.</p>`);
@@ -127,6 +135,33 @@ export function renderMethod(el) {
   const P = (id, title) => `<h2 class="m-part" id="m-${id}">${title}</h2>`;
   const body = [
 P('overview', 'Overview'),
+S('mf-formula', 'Match factor — the full formula', `<div class="eq">MF = ( Σᵢ nᵢ ) ÷ [ ( Σⱼ mⱼ ÷ Σᵢ nᵢ · tᵢⱼ ) × ( Σᵢ nᵢ · CTᵢ ) ]
+     (Burt &amp; Caccetta 2008, corrigendum eq. 16)
+
+i    = truck type (e.g. CAT 745, Volvo A60H)
+j    = loader type (e.g. CAT 390F L, P&amp;H 4100XPC)
+nᵢ   = number of trucks of type i
+mⱼ   = number of loaders of type j
+tᵢⱼ  = loader busy time per truck of type i at loader type j (s)
+     = passes × loader cycle + spot          single-side: loader waits while truck spots
+     = passes × loader cycle + 0.5 × spot    double-side: next truck spots during loading
+CTᵢ  = truck cycle time of type i (s)
+     = spot + load + loaded haul + dump + empty return
+       load = passes × loader cycle; haul and return from the
+       rimpull / retarder speed simulation along the profile
+
+Σᵢ nᵢ · CTᵢ          = total cycle time of all trucks
+Σⱼ mⱼ ÷ Σᵢ nᵢ · tᵢⱼ  = loader service rate (loaders ÷ time to load every truck once)
+
+passes       = min( payload ÷ bucket t , usable body m³ ÷ bucket loose m³ ),
+               last pass added only if the remainder ≥ ⅓ bucket (default rule)
+bucket t     = bucket m³ × fill factor × loose density
+loader cycle = handbook cycle (job condition A–E) × swing factor
+               × dig-face setup × machine condition × frozen ground
+
+One truck type, one loader type:  MF = n × t ÷ ( m × CT )   (MIME 333)
+MF = 1 balanced · MF &lt; 1 loaders wait for trucks · MF &gt; 1 trucks queue</div>
+<p>The time to load is the loader's time per truck, not the truck's time at the face: single-side loading counts the spot because the loader stands idle while the truck backs in. With "Base match factor on available units" ticked, nᵢ and mⱼ are multiplied by the machine availability. The match factor does not include queuing or the time losses of the shift — those are applied to production (see "Match factor and production").</p>`),
 S('how', 'What the calculator does', `<p class="lead">The calculator follows the equipment-selection procedure taught in McGill MIME 333 (Materials Handling, Ch.3 Loading &amp; Haulage Equipment) and the estimating methods in the Caterpillar and Komatsu performance handbooks. Mixed fleets use the corrected heterogeneous match factor of Burt &amp; Caccetta.</p>
 <ol class="m-flow"><li><b>Inputs</b> — project dates and target, material, fleet (excavators / shovels and trucks), haul road profile, road type and grader, shifts and losses, monthly site climate.</li>
 <li><b>One weather day</b> — for each day type (dry, rain, snow-packed, light snow, heavy snow, fog) the engine works out passes, loading time, the haul and return speed along the profile, the truck cycle, the match factor and the tonnes per working day.</li>

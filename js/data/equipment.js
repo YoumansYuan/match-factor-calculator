@@ -48,7 +48,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.541, // rear axle share, empty
     driverWeightFracLoaded: 0.696, // rear axle share, loaded
     loadingHeightM: 4.39,
-    widthM: 6.1, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
+    widthM: 6.1, // width (operating) 6.1 m — CAT47 p.10-30 777E specifications; sets the default haul-road width
     tires: '27.00R49 (E4)',
     fuelTankL: 1137,
     rimpull: [[0, 58], [3, 47], [5, 37], [6.6, 28], [8.5, 23], [9.5, 21], [11.5, 16.5], [13, 14.5], [15.6, 12], [18, 10.5], [21, 9.0], [25, 7.6], [28, 6.8], [32, 6.0], [36, 5.4], [40, 4.9], [46, 4.3], [52, 3.9], [58, 3.4], [62, 2.8], [65, 1.4]],
@@ -83,7 +83,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.10, // 745C value; current-model loading height not published on cat.com
-    widthM: 3.48, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
+    widthM: 3.48, // machine width ≈ 3.48 m (estimate: CAT47 gives the 745C only, 4.17 m over mirrors); sets the default haul-road width
     bodyRaiseS: 12,
     bodyLowerS: 10,
     tires: '29.5R25 radial (×6)',
@@ -120,7 +120,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.34, // dump body side-rail height
-    widthM: 3.65, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
+    widthM: 3.44, // width over fenders 3.44 m with standard 29.5R25 tyres (3.41 over tyres, 3.85 over mirrors) — Deere MT460PAU; sets the default haul-road width
     bodyRaiseS: 12,
     bodyLowerS: 7,
     tires: '29.5R25 radial (×6)',
@@ -158,7 +158,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.25,
-    widthM: 3.43, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
+    widthM: 3.43, // overall width ≈ 3.43 m (estimate: the Volvo product guide drawing is not labelled in text); sets the default haul-road width
     bodyRaiseS: 12,
     bodyLowerS: 10,
     tires: '29.5R25',
@@ -189,7 +189,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.65,
-    widthM: 3.95, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
+    widthM: 3.95, // overall width ≈ 3.95 m (estimate: the Volvo product guide drawing is not labelled in text); sets the default haul-road width
     bodyRaiseS: 13,
     bodyLowerS: 10,
     tires: '33.25R29',
@@ -220,7 +220,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.52,
     driverWeightFracLoaded: 0.67,
     loadingHeightM: 6.26,
-    widthM: 7.3, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
+    widthM: 7.3, // overall width ≈ 7.3 m (estimate: the 830E-5 brochure prints no labelled width); sets the default haul-road width
     tires: '50/80R57',
     fuelTankL: 4542,
     rimpull: null, retarder: null, retarderKw: 3207, retarderCapT: 'stall',
@@ -248,7 +248,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.52,
     driverWeightFracLoaded: 0.67,
     loadingHeightM: 6.65,
-    widthM: 8.7, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
+    widthM: 9.15, // overall width 9.15 m — Komatsu 930E-5 brochure AESS921-01; sets the default haul-road width
     tires: '53/80R63',
     fuelTankL: 4542,
     rimpull: null, retarder: null, retarderKw: 4026, retarderCapT: 'stall',
@@ -276,7 +276,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.52,
     driverWeightFracLoaded: 0.67,
     loadingHeightM: 7.09,
-    widthM: 9.6, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
+    widthM: 10.01, // overall width 10.01 m — Komatsu 980E-5 brochure AESS932-01; sets the default haul-road width
     tires: '59/80R63',
     fuelTankL: 5300,
     rimpull: null, retarder: null, retarderKw: 4476, retarderCapT: 'stall',
@@ -304,7 +304,7 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.528,
     driverWeightFracLoaded: 0.667,
     loadingHeightM: 7.0,
-    widthM: 9.8, // overall width, approximate from the OEM spec sheet (estimate) — sets the default haul-road width
+    widthM: 9.76, // width (operating) 9.76 m — CAT47 797F specifications; sets the default haul-road width
     tires: '59/80R63',
     fuelTankL: 3785,
     rimpull: null, retarder: null, retarderKw: 3760, retarderCapT: 'stall',
@@ -412,8 +412,8 @@ export const LOADERS = [
     altitude: [[0, 1], [5000, 1]],
     fuelLoadFactor: 0,
     matching: 'Komatsu: optimum truck size 360 t (400 st).',
-    src: { specs: 'PH4800 — nominal dipper 65.7–70.3 m³ SAE struck (86–92 yd³), nominal payload 122.5 t, rated suspended load 223.6 t, max dumping height (door open) 10.8 m, max dump reach 19.4 m, cutting height 18.9 m, productivity 9 712–12 950 t/h', cycle: 'Estimate: rope-shovel swing-to-truck cycle 30–35 s typical; the published 9 712–12 950 t/h with a 122.5 t payload implies 34–45 s including delays', altitude: 'Electric drive — no engine altitude derate' },
-    estimate: { cycle: 'Cycle times are typical rope-shovel values (not published by Komatsu).' },
+    src: { specs: 'PH4800 — nominal dipper 65.7–70.3 m³ SAE struck (86–92 yd³), nominal payload 122.5 t, rated suspended load 223.6 t, max dumping height (door open) 10.8 m, max dump reach 19.4 m, cutting height 18.9 m, productivity 9 712–12 950 t/h', cycle: 'SME Handbook 2011 §10.3 (Humphrey & Wagner): rope-shovel cycle 30–35 s typical; Komatsu publishes no cycle time; the published 9 712–12 950 t/h with a 122.5 t payload implies 34–45 s including delays', altitude: 'Electric drive — no engine altitude derate' },
+    estimate: { cycle: 'Komatsu publishes no cycle time: A–E bracket the SME 10.3 typical 30–35 s rope-shovel cycle.' },
   },
   {
     id: 'ph4100xpc', brand: 'P&H', cls: 'shovel',
@@ -433,8 +433,8 @@ export const LOADERS = [
     altitude: [[0, 1], [5000, 1]],
     fuelLoadFactor: 0,
     matching: 'Komatsu: optimum truck size 218–363 t; 4 passes for a 360 t truck.',
-    src: { specs: 'PH4100 — nominal dipper 52.8–61.2 m³ SAE struck (69–82 yd³), nominal payload 99.8–108.9 t, dumping height (door open, bail dipper) 9.5 m, working weight 1 532 235–1 536 771 kg, motors (continuous) hoist 2 388 kW, swing 1 635 kW, crowd 545 kW, propel 1 090 kW. Komatsu now builds the 4100XPC with AC drives.', cycle: 'Estimate: rope-shovel swing-to-truck cycle 30–35 s typical', altitude: 'Electric drive — no engine altitude derate' },
-    estimate: { cycle: 'Cycle times are typical rope-shovel values (not published by Komatsu).' },
+    src: { specs: 'PH4100 — nominal dipper 52.8–61.2 m³ SAE struck (69–82 yd³), nominal payload 99.8–108.9 t, dumping height (door open, bail dipper) 9.5 m, working weight 1 532 235–1 536 771 kg, motors (continuous) hoist 2 388 kW, swing 1 635 kW, crowd 545 kW, propel 1 090 kW. Komatsu now builds the 4100XPC with AC drives.', cycle: 'SME Handbook 2011 §10.3 (Humphrey & Wagner): rope-shovel cycle 30–35 s typical; Komatsu publishes no cycle time', altitude: 'Electric drive — no engine altitude derate' },
+    estimate: { cycle: 'Komatsu publishes no cycle time: A–E bracket the SME 10.3 typical 30–35 s rope-shovel cycle.' },
   },
   {
     id: 'ph4100ac90', brand: 'P&H', cls: 'shovel',
@@ -454,8 +454,8 @@ export const LOADERS = [
     altitude: [[0, 1], [5000, 1]],
     fuelLoadFactor: 0,
     matching: 'Komatsu: optimum truck size 218–360 t; 5 passes for a 360 t truck.',
-    src: { specs: 'PH4100AC90 — nominal dipper 42–49 m³ SAE struck (54–64 yd³), nominal payload 73–82 t, rated suspended load 173 t, dumping height (door open) 10.2 m', cycle: 'Estimate: rope-shovel swing-to-truck cycle 30–35 s typical', altitude: 'Electric drive — no engine altitude derate' },
-    estimate: { cycle: 'Cycle times are typical rope-shovel values (not published by Komatsu).' },
+    src: { specs: 'PH4100AC90 — nominal dipper 42–49 m³ SAE struck (54–64 yd³), nominal payload 73–82 t, rated suspended load 173 t, dumping height (door open) 10.2 m', cycle: 'SME Handbook 2011 §10.3 (Humphrey & Wagner): rope-shovel cycle 30–35 s typical; Komatsu publishes no cycle time', altitude: 'Electric drive — no engine altitude derate' },
+    estimate: { cycle: 'Komatsu publishes no cycle time: A–E bracket the SME 10.3 typical 30–35 s rope-shovel cycle.' },
   },
 
 ];
@@ -515,13 +515,15 @@ export const GRADING = [
   { id: 'plow', name: 'Graders clear snow as it falls', keep: 0.4, rrExtra: 0, snowClear: 0.85, intervalH: 3, note: 'Graders blade the snow off during snowfall (whole road every 3 h) before trucks pack it. Most of the snow penalty and speed cap removed; ice only partly (blading does not remove ice).' },
   { id: 'plow2', name: 'Full winter program (graders every 2 h)', keep: 0.3, rrExtra: 0, snowClear: 0.95, intervalH: 2, note: 'Road kept close to bare through snowfall (whole road every 2 h): only a small residual snow penalty.' },
 ];
-// Motor graders for haul-road maintenance. Blade = moldboard length (the model number is the blade length in feet).
+// Motor graders for haul-road maintenance — CAT Performance Handbook Ed.47 p.11-17/11-18 (Global versions 14M3, 16M3, 18M3, 24M)
+// and p.11-19 travel speeds. Blade = standard moldboard length (the model number is the blade length in feet).
 export const GRADERS = [
-  { id: 'cat14m', name: 'CAT 14M', bladeM: 4.3, note: '14 ft (4.3 m) moldboard' },
-  { id: 'cat16m', name: 'CAT 16M', bladeM: 4.9, note: '16 ft (4.9 m) moldboard' },
-  { id: 'cat18m', name: 'CAT 18M', bladeM: 5.5, note: '18 ft (5.5 m) moldboard' },
-  { id: 'cat24m', name: 'CAT 24M', bladeM: 7.3, note: '24 ft (7.3 m) moldboard' },
+  { id: 'cat14m', name: 'CAT 14M', model: '14M3', bladeM: 4.267, bladeHm: 0.585, netKw: 178, vhpKw: '178–213', weightKg: 25968, engine: 'C13 ACERT', tyres: '20.5R25', widthM: 3.05, lengthM: 9.677, wheelbaseM: 6.616, turnM: 7.9, topKmh: 50.5, gearsF: [4.4, 5.9, 8.6, 11.8, 18.4, 24.9, 34.3, 49.9], fuelL: 416, note: '14 ft (4.27 m) moldboard' },
+  { id: 'cat16m', name: 'CAT 16M', model: '16M3', bladeM: 4.877, bladeHm: 0.787, netKw: 216, vhpKw: '216–259', weightKg: 32411, engine: 'C13 ACERT', tyres: '23.5R25', widthM: 3.411, lengthM: 10.593, wheelbaseM: 7.365, turnM: 9.3, topKmh: 51.7, gearsF: [4.5, 6.1, 8.9, 12.3, 19.0, 25.8, 35.5, 51.7], fuelL: 496, note: '16 ft (4.88 m) moldboard' },
+  { id: 'cat18m', name: 'CAT 18M', model: '18M3', bladeM: 5.511, bladeHm: 0.787, netKw: 227, vhpKw: '227–266', weightKg: 32794, engine: 'C13 ACERT', tyres: '23.5R25', widthM: 3.411, lengthM: 10.593, wheelbaseM: 7.365, turnM: 9.3, topKmh: 51.7, gearsF: [4.5, 6.1, 8.9, 12.3, 19.0, 25.8, 35.5, 51.7], fuelL: 496, note: '18 ft (5.51 m) moldboard' },
+  { id: 'cat24m', name: 'CAT 24M', model: '24M', bladeM: 7.315, bladeHm: 1.025, netKw: 397, vhpKw: '397', weightKg: 62726, engine: 'C18 ACERT', tyres: '29.5R29', widthM: 4.28, lengthM: 14.194, wheelbaseM: 10.278, turnM: 12.4, topKmh: 43.4, gearsF: [3.7, 5.7, 9.7, 15.1, 28.0, 43.4], fuelL: 1326, note: '24 ft (7.32 m) moldboard; weight includes ripper' },
 ];
+export const GRADER_SRC = 'CAT Performance Handbook Ed.47 p.11-17/11-18 Motor Graders — Specifications, Global versions (14M3, 16M3, 18M3, 24M), and p.11-19 Travel speeds at maximum rpm with standard tyres. Width = overall width at top of front tyres; weight = operating weight, standard configuration.';
 // Blading assumptions (planning values): Thompson (SME Handbook 2011, Fig. 10.6-17) — routine blading at 8 km/h, typical
 // 0.75 km of road maintained per grader operating hour; CAT Handbook grader production: effective blade = blade × cos(blade
 // angle) − 0.6 m overlap. Road width: Thompson Table 10.6-1, two lanes = 3.5 × width of the widest truck.
