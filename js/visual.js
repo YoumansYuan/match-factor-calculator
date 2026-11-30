@@ -1,9 +1,9 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202611300644';
-import { hToClock } from './conditions.js?v=202611300644';
-import { byId } from './engine.js?v=202611300644';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202611300644';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202611300646';
+import { hToClock } from './conditions.js?v=202611300646';
+import { byId } from './engine.js?v=202611300646';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202611300646';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -460,6 +460,7 @@ function renderPop() {
         <label>Number of graders<input type="number" min="0" step="1" data-bind="site.graderCount" placeholder="recommended"></label>
         <label>Grader availability <span class="u">%</span><input type="number" min="5" max="100" step="1" data-bind="site.graderAvailPct"></label>
         <p class="note span2" id="pop-grader">${api.graderText()}</p>
+        <label class="check"><input type="checkbox" data-bind="site.crushedRock"> Crushed rock spread on ramps and corners (scraper)</label>
         <label class="check"><input type="checkbox" data-bind="site.waterTruck"> Water truck for dust control ${api.infoHTML('water')}</label>
         <label>Speed limit <span class="u">(${unit('speed')})</span><input type="number" step="1" data-bind="site.speedLimitKmh" data-q="speed"></label>
         <label>Downhill speed limit <span class="u">(${unit('speed')})</span><input type="number" step="1" data-bind="site.downhillLimitKmh" data-q="speed"></label>

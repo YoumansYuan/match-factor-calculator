@@ -1,17 +1,17 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300644';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300644';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300644';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300644';
-import { renderEquipment, renderMethod } from './docs.js?v=202611300644';
-import { initVisual, updateVisual } from './visual.js?v=202611300644';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300644';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300644';
-import { CLIMATE } from './data/equipment.js?v=202611300644';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300646';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300646';
+import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300646';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300646';
+import { renderEquipment, renderMethod } from './docs.js?v=202611300646';
+import { initVisual, updateVisual } from './visual.js?v=202611300646';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300646';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300646';
+import { CLIMATE } from './data/equipment.js?v=202611300646';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
   site: { date: '', latitude: 49.7, longitude: -114.9, utcOffsetStd: -7, dst: true, tempC: '', skyId: 'clear', roadId: 'firm', surfaceId: 'dry', gradingId: 'shift', waterTruck: true,
-    graderModelId: 'cat16m', graderCount: '', roadWidthM: '', graderRoadSharePct: 75, graderAvailPct: 85,
+    graderModelId: 'cat16m', graderCount: '', roadWidthM: '', graderRoadSharePct: 75, graderAvailPct: 85, crushedRock: true,
     rrOverride: '', tractionOverride: '', speedLimitKmh: 70, downhillLimitKmh: 35, downhillGradePct: -3 },
   materialId: 'till',
   material: { ...pickMat('till') },
@@ -427,7 +427,7 @@ function infoHTML(kind) {
   let body = '';
   if (kind === 'grading') {
     body = `<b>Grader maintenance in the model</b><table><tr><th>Option</th><th>Snow penalty removed</th><th>Snow speed cap</th><th>Mud / wet penalty kept</th><th>Extra RR</th><th>Whole road bladed every</th></tr>${GRADING.map(g => `<tr${g.id === state.site.gradingId ? ' class="sel"' : ''}><td>${esc(g.name)}</td><td>${Math.round(g.snowClear * 100)} % <small>(ice ${Math.round(g.snowClear * 50)} %)</small></td><td>× ${(1 + 0.6 * g.snowClear).toFixed(2)}</td><td>${Math.round(g.keep * 100)} %</td><td>+${g.rrExtra} %</td><td>${g.intervalH === 'shift' ? 'shift' : g.intervalH === 'half' ? '½ shift' : g.intervalH ? g.intervalH + ' h' : '—'}</td></tr>`).join('')}</table>
-      <small>Snow penalty = extra rolling resistance and lost traction on packed / loose snow. Snow speed caps (packed 40, loose 30, ice 25 km/h) are raised by the factor shown. Planning estimates. With a grader model and number entered, a fleet that cannot keep up runs the best lower program fully and only part of the step up. Graders do the snow work (no plow trucks); crushed rock from a scraper treats ice on ramps and corners. Snow, ice, mud and break-up roads also cost 2–4 % production (road edges and berms hard to see), removed by grading in the same share.</small>`;
+      <small>Snow penalty = extra rolling resistance and lost traction on packed / loose snow. Snow speed caps (packed 40, loose 30, ice 25 km/h) are raised by the factor shown. Planning estimates. With a grader model and number entered, a fleet that cannot keep up runs the best lower program fully and only part of the step up. Graders do the snow work (no plow trucks). Crushed rock from a scraper is a separate tick box: it works whatever the number of graders and, on packed snow and ice, removes a further 30 % of the traction penalty and raises the speed cap × 1.1. Snow, ice, mud and break-up roads also cost 2–4 % production (road edges and berms hard to see), removed by grading in the same share.</small>`;
   } else if (kind === 'road') {
     body = `<b>Road type (dry, base values)</b><table><tr><th>Road</th><th>RR</th><th>Traction μ</th></tr>${ROADS.map(r => `<tr${r.id === state.site.roadId ? ' class="sel"' : ''}><td>${esc(r.name)}</td><td>${r.rr} %</td><td>${r.traction}</td></tr>`).join('')}</table><small>${esc(ROAD_SRC)} Weather and snow add to these month by month.</small>`;
   } else if (kind === 'water') {

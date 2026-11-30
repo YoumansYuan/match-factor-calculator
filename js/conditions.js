@@ -7,7 +7,7 @@
 //   × job efficiency (small operational delays only)
 //   × condition factor (weather visibility × dust × darkness)
 // Speed caps from visibility are applied to the haul itself, not as an efficiency.
-import { SKY, SURFACES, GRADING, MONTHLY_TEMP_C, effGrading } from './data/equipment.js?v=202611300644';
+import { SKY, SURFACES, GRADING, MONTHLY_TEMP_C, effGrading, CRUSHED_ROCK } from './data/equipment.js?v=202611300646';
 
 const rad = d => d * Math.PI / 180;
 const byId = (list, id) => list.find(x => x.id === id);
@@ -111,7 +111,8 @@ export function siteConditions(site, ops) {
   const surfKeep = ['packedsnow', 'loosesnow'].includes(surface.id) ? 1 - sc : surface.id === 'ice' ? 1 - sc / 2 : (grading.keep ?? 1);
   const surfF = 1 - (surface.effLoss || 0) * surfKeep;
   const condFactor = skyF * dustF * darkF * surfF;
-  const surfCap = surface.capKmh ? surface.capKmh * (1 + (surface.id === 'ice' ? 0.3 : 0.6) * sc) : 0;
+  const grit = site.crushedRock && CRUSHED_ROCK.surfaces.includes(surface.id) ? CRUSHED_ROCK.capMult : 1; // crushed rock: better grip, a bit faster
+  const surfCap = surface.capKmh ? surface.capKmh * (1 + (surface.id === 'ice' ? 0.3 : 0.6) * sc) * grit : 0;
   const caps = [sky.capKmh, surfCap].filter(x => x > 0);
   let capKmh = caps.length ? Math.min(...caps) : 0;
   if (dust >= 0.5) capKmh = capKmh ? Math.min(capKmh, A.dustCapKmh) : A.dustCapKmh;

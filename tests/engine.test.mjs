@@ -248,6 +248,9 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   near('loose snow, no grader: surface factor 0.96', sc0.surfF, 0.96, 1e-9);
   near('loose snow, full winter program: surface factor 1 − 0.04 × 0.05', sc2.surfF, 0.998, 1e-9);
   near('dry road: no surface loss', siteConditions({ date: '2026-07-15', skyId: 'clear', surfaceId: 'dry', gradingId: 'none' }, {}).surfF, 1, 0);
+  const ice0 = resolveRoad({ roadId: 'firm', surfaceId: 'ice', gradingId: 'none' }), ice1 = resolveRoad({ roadId: 'firm', surfaceId: 'ice', gradingId: 'none', crushedRock: true });
+  near('crushed rock on ice, no grader: traction 0.55 − 0.43 × 0.7', ice1.mu, 0.55 - 0.43 * 0.7, 1e-9);
+  near('no crushed rock: ice traction 0.12', ice0.mu, 0.12, 1e-9);
   near('coal in-situ 1.30 (user), SME swell factor 1.35', MATS.find(m => m.id === 'coal').digTm3, 1.30, 0);
 }
 

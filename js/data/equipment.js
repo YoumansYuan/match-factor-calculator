@@ -505,16 +505,15 @@ export const SURFACES = [
 // Thompson (SME Handbook 2011, §10.6):
 // keep = share of the wet / mud / break-up penalty (RR, traction, surface efficiency) that remains;
 // rrExtra = RR added by ruts and spillage building up between bladings (CAT: regularly maintained 2.5 % vs little maintenance 4 %);
-// snowClear = share of the snow penalty removed (RR, traction, surface efficiency and the snow speed cap; ice gets half of it,
-// from crushed rock); intervalH = hours between two bladings of the whole haul road that the program needs ('shift' = once per shift).
+// snowClear = share of the snow penalty removed (RR, traction, surface efficiency and the snow speed cap; ice gets half of it); intervalH = hours between two bladings of the whole haul road that the program needs ('shift' = once per shift).
 // With a grader fleet entered, a fleet that cannot keep up runs the best lower program fully plus part of the step up (effGrading).
 export const GRADING = [
   { id: 'none', name: 'No grader', keep: 1.0, rrExtra: 1.0, snowClear: 0, intervalH: 0, note: 'Ruts, spillage and windrows build up (+1 % RR). Snow stays on the road and is packed by the trucks.' },
   { id: 'shift', name: 'Graded once per shift', keep: 0.7, rrExtra: 0.3, snowClear: 0.3, intervalH: 'shift', note: 'Spillage builds up between passes (Tannant 2001). Snow that falls during the shift is packed before the next pass: about 30 % of the snow / mud penalty removed on average.' },
   { id: 'twice', name: 'Graded twice per shift', keep: 0.55, rrExtra: 0.15, snowClear: 0.45, intervalH: 'half', note: 'About 45 % of the snow / mud penalty removed on average.' },
   { id: 'dedicated', name: 'Dedicated grader on the haul road', keep: 0.4, rrExtra: 0, snowClear: 0.6, intervalH: 4, note: 'Continuous clean-up of snow, mud and spillage, whole road about every 4 h.' },
-  { id: 'plow', name: 'Graders clear snow as it falls + crushed rock on hills', keep: 0.4, rrExtra: 0, snowClear: 0.85, intervalH: 3, note: 'Graders blade the snow off during snowfall (whole road every 3 h) before trucks pack it; a scraper spreads crushed rock on ramps and corners. Most of the snow penalty and speed cap removed; ice partly treated.' },
-  { id: 'plow2', name: 'Full winter program (graders every 2 h + crushed rock)', keep: 0.3, rrExtra: 0, snowClear: 0.95, intervalH: 2, note: 'Road kept close to bare through snowfall (whole road every 2 h) and crushed rock spread wherever it is slippery: only a small residual snow penalty.' },
+  { id: 'plow', name: 'Graders clear snow as it falls', keep: 0.4, rrExtra: 0, snowClear: 0.85, intervalH: 3, note: 'Graders blade the snow off during snowfall (whole road every 3 h) before trucks pack it. Most of the snow penalty and speed cap removed; ice only partly (blading does not remove ice).' },
+  { id: 'plow2', name: 'Full winter program (graders every 2 h)', keep: 0.3, rrExtra: 0, snowClear: 0.95, intervalH: 2, note: 'Road kept close to bare through snowfall (whole road every 2 h): only a small residual snow penalty.' },
 ];
 // Motor graders for haul-road maintenance. Blade = moldboard length (the model number is the blade length in feet).
 export const GRADERS = [
@@ -528,6 +527,10 @@ export const GRADERS = [
 // angle) − 0.6 m overlap. Road width: Thompson Table 10.6-1, two lanes = 3.5 × width of the widest truck.
 export const GRADER_ASSUME = { speedKmh: 8, eff: 0.8, angleDeg: 30, overlapM: 0.6, availability: 0.85, laneFactor: 3.5, tkmPerGrader: 45000 };
 // Grader effect after a grader shortage: the fleet fully runs a lower program (base) and c (0–1) of the step up to the chosen one.
+// Crushed rock spread by a scraper (separate from the graders, so it works whatever the grader count): on packed snow and ice it
+// removes a further share of the traction penalty and raises the speed cap. Tannant (2001): fine, uniform crushed gravel gives
+// winter traction. Planning estimates.
+export const CRUSHED_ROCK = { tractionClear: 0.3, capMult: 1.1, surfaces: ['packedsnow', 'ice'] };
 export function effGrading(g, coverage = 1, base = GRADING[0]) {
   const c = Math.max(0, Math.min(1, coverage ?? 1)), n = base || GRADING[0];
   if (!g || c >= 1) return g;
