@@ -1,5 +1,5 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300608';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300608';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300620';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300620';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -262,7 +262,7 @@ break-up day:  z ≥ 0.25 m  and  z &lt; min(X_r, 0.75 m)      → surface "spri
 <li>Break-up days replace dry and snow-packed days of the month. The grader program removes part of the penalty, as for wet and muddy roads. Drivers slowing down on rough roads is covered by the higher rolling resistance in the speed simulation (Thompson: +1 % RR cuts speed by 18–26 % on the flat, 10–13 % on ramps).</li>
 <li>No paper gives a measured rolling resistance for break-up; +3 % is an estimate to calibrate with site experience.</li></ul>
 <h4>Haul-road maintenance and graders</h4>
-<div class="eq">road width W = typed, or 3.5 × width of the widest truck (two lanes, Thompson in SME Handbook Table 10.6-1)
+<div class="eq">running surface W = chosen (35, 22, 16 or 7 m), or Auto = 3.5 × width of the widest truck (two lanes, Thompson in SME Handbook Table 10.6-1)
 effective blade = blade length × cos 30° − 0.6 m overlap          passes across the road = ⌈W / effective blade⌉
 road bladed per grader hour = 8 km/h × 0.8 / passes              (Thompson, SME Fig. 10.6-17: 8 km/h blading; ≈ 0.75 km/h typical)
 hours to blade the whole haul road = road length / road bladed per hour

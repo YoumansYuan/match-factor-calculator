@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300608';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300608';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300608';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300608';
-import { renderEquipment, renderMethod } from './docs.js?v=202611300608';
-import { initVisual, updateVisual } from './visual.js?v=202611300608';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300608';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300608';
-import { CLIMATE } from './data/equipment.js?v=202611300608';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300620';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300620';
+import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300620';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300620';
+import { renderEquipment, renderMethod } from './docs.js?v=202611300620';
+import { initVisual, updateVisual } from './visual.js?v=202611300620';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300620';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300620';
+import { CLIMATE } from './data/equipment.js?v=202611300620';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -288,7 +288,7 @@ let gPlan = null;
 function graderText(r = result) {
   const g = gPlan; if (!g) return '';
   const tkm = r && r.prod ? r.prod.dayT * g.roadKm : 0;
-  const head = `${esc(g.gm.name)}: ${g.passes} pass${g.passes > 1 ? 'es' : ''} across a ${fmt('len', g.widthM, 0)} ${unit('len')} road${+state.site.roadWidthM > 0 ? '' : ` (3.5 × widest truck ${fmt('len', g.widest, 1)} ${unit('len')})`} → ${fmt('len', g.kmPerH * 1000, 0)} ${unit('len')} of road per hour; whole ${fmt('len', g.roadKm * 1000, 0)} ${unit('len')} haul road = ${g.hPerBlading.toFixed(1)} h.`;
+  const head = `${esc(g.gm.name)}: ${g.passes} pass${g.passes > 1 ? 'es' : ''} across a ${fmt('len', g.widthM, 0)} ${unit('len')} running surface${+state.site.roadWidthM > 0 ? '' : ` (3.5 × widest truck ${fmt('len', g.widest, 1)} ${unit('len')})`} → ${fmt('len', g.kmPerH * 1000, 0)} ${unit('len')} of road per hour; whole ${fmt('len', g.roadKm * 1000, 0)} ${unit('len')} haul road = ${g.hPerBlading.toFixed(1)} h.`;
   if (!g.interval) return `${head} No grading program selected.`;
   const cov = g.coverage < 0.995 ? ` <b class="warn-t">Only ${Math.round(g.coverage * 100)} % of the program gets done</b> — the road behaves part-way towards "No grader" (more RR, less snow cleared).` : ' The program is fully covered.';
   return `${head}<br>"${esc(g.prog.name)}" needs <b>${g.need.toFixed(2)} graders</b> (blade the road every ${g.interval.toFixed(1)} h; ${Math.round(GRADER_ASSUME.availability * 100)} % availability, ${Math.round(g.share * 100)} % of grader time on the haul road) → <b>recommended ${g.recommend}</b>. ${g.countSet ? `You have ${g.count}.` : `Using ${g.count} (leave blank = recommended).`}${cov}${tkm > 0 ? `<br><small>Check: Long (1968) — 1 grader + water truck per 45,000 t·km of daily haulage → ${(tkm / GRADER_ASSUME.tkmPerGrader).toFixed(1)} for ${Math.round(tkm).toLocaleString('en-US')} t·km/day.</small>` : ''}`;
