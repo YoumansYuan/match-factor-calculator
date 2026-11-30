@@ -2,7 +2,7 @@
 // Methods follow MIME 333 Ch.3 (Mitri & Sasmito), the Caterpillar Performance Handbook Ed.47,
 // the Komatsu Specifications & Application Handbook Ed.32 and Burt & Caccetta (2007, corrigendum 2008).
 
-import { TRUCKS, LOADERS, ROADS, SURFACES, GRADING, CONDITIONS, SETUPS, KOM_CYCLE_FACTOR, SWING_PROD, JOB_SWING_REF, effGrading } from './data/equipment.js?v=202611300637';
+import { TRUCKS, LOADERS, ROADS, SURFACES, GRADING, CONDITIONS, SETUPS, KOM_CYCLE_FACTOR, SWING_PROD, JOB_SWING_REF, effGrading } from './data/equipment.js?v=202611300644';
 
 export const G = 9.81;
 const BETA = 0.268;  // kg fuel / kW·h (MIME 333 formula sheet)
@@ -29,7 +29,7 @@ export function resolveRoad(site) {
   const road = byId(ROADS, site.roadId) || ROADS[1];
   const w = byId(SURFACES, site.surfaceId ?? site.weatherId) || SURFACES[0];
   // a grader fleet that cannot keep up with the program (coverage < 1) moves the effect towards 'No grader'
-  const g = effGrading(byId(GRADING, site.gradingId), site.graderCoverage, byId(GRADING, site.graderBaseId)) || { id: 'n/a', name: 'not set', keep: 1, rrExtra: 0, snowClear: 0 };
+  const g = effGrading(byId(GRADING, site.graderTargetId || site.gradingId), site.graderCoverage, byId(GRADING, site.graderBaseId)) || { id: 'n/a', name: 'not set', keep: 1, rrExtra: 0, snowClear: 0 };
   const rrSet = site.rrOverride != null && site.rrOverride !== '', muSet = site.tractionOverride != null && site.tractionOverride !== '';
   let rr = rrSet ? +site.rrOverride : road.rr;
   let mu = muSet ? +site.tractionOverride : road.traction;

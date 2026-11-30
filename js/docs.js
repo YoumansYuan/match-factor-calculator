@@ -1,5 +1,5 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300637';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300637';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300644';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202611300644';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -268,9 +268,9 @@ road bladed per grader hour = 8 km/h × 0.8 / passes              (Thompson, SME
 hours to blade the whole haul road = road length / road bladed per hour
 graders needed = hours per blading / interval / (grader availability, default 85 % × share of grader time on the haul road, default 75 %)
    interval: once per shift = shift operating hours; twice = half; dedicated 4 h; graders clearing snow as it falls 3 h; full winter program 2 h
-too few graders: base = the most demanding lower program they can run in full (at worst No grader)
-   c = (grader hours you have − hours the base needs) / (hours the chosen program needs − hours the base needs)
-   effect = base + c × (chosen program − base)      → more graders or a lighter program never makes the road worse
+too few graders: base = the most demanding program they can run in full (at worst No grader), next = the program one step up
+   c = (grader hours you have − hours the base needs) / (hours the next program needs − hours the base needs)
+   effect = base + c × (next − base)      → any program beyond what the fleet can do gives the same road; more graders never make it worse
 check: Long (1968, in SME 10.6) — one grader and one water truck per 45,000 t·km of daily haulage</div>
 <p>Grader models: CAT 14M, 16M, 18M and 24M — the number is the moldboard length in feet (4.3, 4.9, 5.5, 7.3 m). Leave the number of graders blank to use the recommended number. Grader availability (default 85 %, the low end of the SME 85–95 % range for mobile equipment) is editable; the time a grader spends on loading areas, dumps and benches is the separate “time on the haul road” share. Too few graders fall back to the best program they can keep up with, so the road keeps more of the wet, mud, snow and break-up penalty and the rut/spillage RR of an unmaintained road. Thompson notes that grader productivity also drops once the road is rough (RDS &gt; 45, ≈ 3 % RR); that second-order effect is not modelled. Cross-check of the blading rate: Thompson gives 0.75 km of maintained road per grader hour as typical (8–18 km per 16 h day); the formula above gives 0.6 km/h for a 35 m road and 1.6 km/h for a 12 m road with a 16M. CAT Ed.47 gives 5–16 km/h for haul-road maintenance and 10–30 km/h for snow removal; the model uses the maintenance speed for every program (cautious for snow).</p>`),
 S('fuel', '11. Fuel and CO₂', `<div class="eq">fuel (L/h) = P × β × ρ / γ      β = 0.268 kg/kW·h, γ = 0.85 kg/L      (MIME 333 formula sheet)
