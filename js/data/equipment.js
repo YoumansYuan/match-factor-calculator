@@ -488,28 +488,33 @@ export const ROAD_SRC = 'Rolling resistance: CAT47 p.30-2 Typical Rolling Resist
 
 // Road surface condition modifies the base road: penalty = max(rr + rrAdd, rrMin) − rr; traction = min(μ × tractionMult, tractionMax).
 // Grading then removes part of that penalty (see GRADING).
+// effLoss = production lost because the road surface is hard to read (road edges, windrows and berms under snow, ruts in mud):
+// more spacing and care at the loader, dump and corners. Planning estimates, removed by grading like the RR penalty.
 export const SURFACES = [
   { id: 'dry', name: 'Dry', rrAdd: 0, rrMin: 0, tractionMult: 1, tractionMax: 1, note: '' },
   { id: 'wet', name: 'Wet', rrAdd: 1.5, rrMin: 0, tractionMult: 0.82, tractionMax: 1, note: 'Clay loam dry 0.55 → wet 0.45 (CAT47); wet muddy surface on firm base ≈ 4 % RR (Tannant 2001). +1.5 % RR is an estimate.' },
-  { id: 'muddy', name: 'Muddy', rrAdd: 4.0, rrMin: 0, tractionMult: 0.7, tractionMax: 0.4, note: 'Mud on the running surface: RR +4 %, traction ≈ 0.35–0.45 (estimate from CAT47 rutted/soft rows and Tannant 2001).' },
-  { id: 'packedsnow', name: 'Packed snow', rrAdd: 0, rrMin: 2.5, tractionMult: 1, tractionMax: 0.25, capKmh: 40, note: 'Packed snow RR 2.5 %; traction 0.20 (CAT) – 0.55 (Tannant). Speed cap 40 km/h (planning estimate — typical winter site rule).' },
-  { id: 'loosesnow', name: 'Loose snow', rrAdd: 0, rrMin: 4.5, tractionMult: 1, tractionMax: 0.18, capKmh: 30, note: 'Loose snow RR 4.5 % (Caterpillar 1988, in Tannant 2001); traction 0.10–0.25. Speed cap 30 km/h (planning estimate).' },
-  { id: 'ice', name: 'Ice', rrAdd: 0, rrMin: 0, tractionMult: 1, tractionMax: 0.12, capKmh: 25, note: 'Ice traction 0.12 (CAT47); wet ice 0.05–0.10 (Tannant). Speed cap 25 km/h (planning estimate).' },
-  { id: 'thaw', name: 'Spring thaw / break-up', rrAdd: 3.0, rrMin: 0, tractionMult: 0.85, tractionMax: 0.45, note: 'Spring break-up is a leading cause of road failure in Canadian mines (Tannant 2001). +3 % RR is an estimate.' },
+  { id: 'muddy', name: 'Muddy', rrAdd: 4.0, rrMin: 0, tractionMult: 0.7, tractionMax: 0.4, effLoss: 0.03, note: 'Mud on the running surface: RR +4 %, traction ≈ 0.35–0.45 (estimate from CAT47 rutted/soft rows and Tannant 2001).' },
+  { id: 'packedsnow', name: 'Packed snow', rrAdd: 0, rrMin: 2.5, tractionMult: 1, tractionMax: 0.25, capKmh: 40, effLoss: 0.02, note: 'Packed snow RR 2.5 %; traction 0.20 (CAT) – 0.55 (Tannant). Speed cap 40 km/h (planning estimate — typical winter site rule).' },
+  { id: 'loosesnow', name: 'Loose snow', rrAdd: 0, rrMin: 4.5, tractionMult: 1, tractionMax: 0.18, capKmh: 30, effLoss: 0.04, note: 'Loose snow RR 4.5 % (Caterpillar 1988, in Tannant 2001); traction 0.10–0.25. Speed cap 30 km/h (planning estimate).' },
+  { id: 'ice', name: 'Ice', rrAdd: 0, rrMin: 0, tractionMult: 1, tractionMax: 0.12, capKmh: 25, effLoss: 0.03, note: 'Ice traction 0.12 (CAT47); wet ice 0.05–0.10 (Tannant). Speed cap 25 km/h (planning estimate).' },
+  { id: 'thaw', name: 'Spring thaw / break-up', rrAdd: 3.0, rrMin: 0, tractionMult: 0.85, tractionMax: 0.45, effLoss: 0.02, note: 'Spring break-up is a leading cause of road failure in Canadian mines (Tannant 2001). +3 % RR is an estimate.' },
 ];
 
-// Grader maintenance: share of the surface penalty that remains, and extra RR from ruts/spillage building up. Planning estimates.
+// Grader maintenance programs. Graders do all of the road work, snow included (no plow trucks); on hills and corners a scraper
+// spreads crushed rock for traction. Planning estimates cross-checked with Tannant & Regensburg (2001), CAT Handbook Ed.47 and
+// Thompson (SME Handbook 2011, §10.6):
+// keep = share of the wet / mud / break-up penalty (RR, traction, surface efficiency) that remains;
+// rrExtra = RR added by ruts and spillage building up between bladings (CAT: regularly maintained 2.5 % vs little maintenance 4 %);
+// snowClear = share of the snow penalty removed (RR, traction, surface efficiency and the snow speed cap; ice gets half of it,
+// from crushed rock); intervalH = hours between two bladings of the whole haul road that the program needs ('shift' = once per shift).
+// With a grader fleet entered, a fleet that cannot keep up runs the best lower program fully plus part of the step up (effGrading).
 export const GRADING = [
-  // keep = share of the wet/mud surface penalty that remains; snowClear = share of the snow penalty removed (RR, traction and the
-  // snow speed cap; ice gets half of it from sanding). Planning estimates.
-  // intervalH = hours between two bladings of the whole haul road that the program needs ('shift' = once per shift);
-  // with a grader fleet entered, the share of that blading actually done (coverage) blends the effect towards 'No grader'.
-  { id: 'none', name: 'No grader', keep: 1.0, rrExtra: 1.0, snowClear: 0, intervalH: 0, note: 'Ruts, spillage and windrows build up through the shift (+1 % RR). Snow stays on the road.' },
-  { id: 'shift', name: 'Graded once per shift', keep: 0.7, rrExtra: 0.3, snowClear: 0.3, intervalH: 'shift', note: 'Removes about 30 % of the snow/mud penalty on average over the shift.' },
-  { id: 'twice', name: 'Graded twice per shift', keep: 0.55, rrExtra: 0.15, snowClear: 0.45, intervalH: 'half', note: 'About 45 % of the snow/mud penalty removed on average.' },
-  { id: 'dedicated', name: 'Dedicated grader on the haul road', keep: 0.4, rrExtra: 0, snowClear: 0.6, intervalH: 4, note: 'Continuous clean-up of snow, mud and spillage, whole road about every 4 h (Tannant 2001 stresses routine grading).' },
-  { id: 'plow', name: 'Dedicated grader + snow plow & sander through snowfall', keep: 0.4, rrExtra: 0, snowClear: 0.85, intervalH: 3, note: 'Snow cleared while it falls and the road sanded: most of the snow penalty and speed cap removed; ice partly treated by sanding.' },
-  { id: 'plow2', name: 'Full winter program (graders, plow truck, sander)', keep: 0.3, rrExtra: 0, snowClear: 0.95, intervalH: 2, note: 'Road kept close to bare through snowfall; only a small residual snow penalty.' },
+  { id: 'none', name: 'No grader', keep: 1.0, rrExtra: 1.0, snowClear: 0, intervalH: 0, note: 'Ruts, spillage and windrows build up (+1 % RR). Snow stays on the road and is packed by the trucks.' },
+  { id: 'shift', name: 'Graded once per shift', keep: 0.7, rrExtra: 0.3, snowClear: 0.3, intervalH: 'shift', note: 'Spillage builds up between passes (Tannant 2001). Snow that falls during the shift is packed before the next pass: about 30 % of the snow / mud penalty removed on average.' },
+  { id: 'twice', name: 'Graded twice per shift', keep: 0.55, rrExtra: 0.15, snowClear: 0.45, intervalH: 'half', note: 'About 45 % of the snow / mud penalty removed on average.' },
+  { id: 'dedicated', name: 'Dedicated grader on the haul road', keep: 0.4, rrExtra: 0, snowClear: 0.6, intervalH: 4, note: 'Continuous clean-up of snow, mud and spillage, whole road about every 4 h.' },
+  { id: 'plow', name: 'Graders clear snow as it falls + crushed rock on hills', keep: 0.4, rrExtra: 0, snowClear: 0.85, intervalH: 3, note: 'Graders blade the snow off during snowfall (whole road every 3 h) before trucks pack it; a scraper spreads crushed rock on ramps and corners. Most of the snow penalty and speed cap removed; ice partly treated.' },
+  { id: 'plow2', name: 'Full winter program (graders every 2 h + crushed rock)', keep: 0.3, rrExtra: 0, snowClear: 0.95, intervalH: 2, note: 'Road kept close to bare through snowfall (whole road every 2 h) and crushed rock spread wherever it is slippery: only a small residual snow penalty.' },
 ];
 // Motor graders for haul-road maintenance. Blade = moldboard length (the model number is the blade length in feet).
 export const GRADERS = [

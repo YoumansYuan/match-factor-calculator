@@ -7,7 +7,7 @@
 //   × job efficiency (small operational delays only)
 //   × condition factor (weather visibility × dust × darkness)
 // Speed caps from visibility are applied to the haul itself, not as an efficiency.
-import { SKY, SURFACES, GRADING, MONTHLY_TEMP_C, effGrading } from './data/equipment.js?v=202611300623';
+import { SKY, SURFACES, GRADING, MONTHLY_TEMP_C, effGrading } from './data/equipment.js?v=202611300637';
 
 const rad = d => d * Math.PI / 180;
 const byId = (list, id) => list.find(x => x.id === id);
@@ -103,11 +103,14 @@ export function siteConditions(site, ops) {
   const truckUtil = shifts.reduce((a, x) => a + x.operatingH * x.utilization * x.truckUtil, 0) / opSum / (utilization || 1);
   const darkFrac = shifts.reduce((a, x) => a + x.darkH, 0) / schedH;
   const skyF = sky.eff, dustF = 1 - A.dustEffLoss * dust, darkF = 1 - A.darkEffLoss * darkFrac;
-  const condFactor = skyF * dustF * darkF;
   // speed caps: visibility (sky) and a slippery road surface (snow / ice); the lowest applies
-  // a snow / ice speed cap is relaxed by the snow-clearing program (plowed and sanded roads are driven faster)
-  const grading = effGrading(byId(GRADING, site.gradingId), site.graderCoverage, byId(GRADING, site.graderBaseId)) || { snowClear: 0 };
+  // a snow / ice speed cap is relaxed by the snow-clearing program (bladed roads with crushed rock are driven faster)
+  const grading = effGrading(byId(GRADING, site.gradingId), site.graderCoverage, byId(GRADING, site.graderBaseId)) || { snowClear: 0, keep: 1 };
   const sc = grading.snowClear || 0;
+  // road surface hard to read (edges and berms under snow, ruts in mud): grading removes the same share as of the RR penalty
+  const surfKeep = ['packedsnow', 'loosesnow'].includes(surface.id) ? 1 - sc : surface.id === 'ice' ? 1 - sc / 2 : (grading.keep ?? 1);
+  const surfF = 1 - (surface.effLoss || 0) * surfKeep;
+  const condFactor = skyF * dustF * darkF * surfF;
   const surfCap = surface.capKmh ? surface.capKmh * (1 + (surface.id === 'ice' ? 0.3 : 0.6) * sc) : 0;
   const caps = [sky.capKmh, surfCap].filter(x => x > 0);
   let capKmh = caps.length ? Math.min(...caps) : 0;
@@ -116,6 +119,6 @@ export function siteConditions(site, ops) {
   return {
     tempC, tempAuto, sky, surface, water, waterEff, dust, sun, shifts, darkFrac, capKmh,
     shiftLenH, schedH, nShifts, nonProdH, operatingH, loaderStopMin, truckOnlyMin, utilization, truckUtil, jobEff,
-    skyF, dustF, darkF, condFactor, assumptions: A,
+    skyF, dustF, darkF, surfF, condFactor, assumptions: A,
   };
 }

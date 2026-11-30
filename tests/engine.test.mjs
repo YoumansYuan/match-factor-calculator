@@ -243,6 +243,11 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   near('grader coverage 1 → unchanged', effGrading(sh, 1).snowClear, sh.snowClear, 0);
   const p2 = GRADING.find(g => g.id === 'plow2'), tw = GRADING.find(g => g.id === 'twice');
   near('grader shortage on full winter program falls back to twice per shift (c = 0)', effGrading(p2, 0, tw).snowClear, tw.snowClear, 1e-9);
+  const sc0 = siteConditions({ date: '2026-01-15', skyId: 'clear', surfaceId: 'loosesnow', gradingId: 'none' }, { shiftStart: '07:00', shiftEnd: '19:00' });
+  const sc2 = siteConditions({ date: '2026-01-15', skyId: 'clear', surfaceId: 'loosesnow', gradingId: 'plow2' }, { shiftStart: '07:00', shiftEnd: '19:00' });
+  near('loose snow, no grader: surface factor 0.96', sc0.surfF, 0.96, 1e-9);
+  near('loose snow, full winter program: surface factor 1 − 0.04 × 0.05', sc2.surfF, 0.998, 1e-9);
+  near('dry road: no surface loss', siteConditions({ date: '2026-07-15', skyId: 'clear', surfaceId: 'dry', gradingId: 'none' }, {}).surfF, 1, 0);
   near('coal in-situ 1.30 (user), SME swell factor 1.35', MATS.find(m => m.id === 'coal').digTm3, 1.30, 0);
 }
 

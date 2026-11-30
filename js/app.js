@@ -1,17 +1,17 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300623';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300623';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300623';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300623';
-import { renderEquipment, renderMethod } from './docs.js?v=202611300623';
-import { initVisual, updateVisual } from './visual.js?v=202611300623';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300623';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300623';
-import { CLIMATE } from './data/equipment.js?v=202611300623';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611300637';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611300637';
+import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611300637';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611300637';
+import { renderEquipment, renderMethod } from './docs.js?v=202611300637';
+import { initVisual, updateVisual } from './visual.js?v=202611300637';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611300637';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611300637';
+import { CLIMATE } from './data/equipment.js?v=202611300637';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
   site: { date: '', latitude: 49.7, longitude: -114.9, utcOffsetStd: -7, dst: true, tempC: '', skyId: 'clear', roadId: 'firm', surfaceId: 'dry', gradingId: 'shift', waterTruck: true,
-    graderModelId: 'cat16m', graderCount: '', roadWidthM: '', graderRoadSharePct: 75,
+    graderModelId: 'cat16m', graderCount: '', roadWidthM: '', graderRoadSharePct: 75, graderAvailPct: 85,
     rrOverride: '', tractionOverride: '', speedLimitKmh: 70, downhillLimitKmh: 35, downhillGradePct: -3 },
   materialId: 'till',
   material: { ...pickMat('till') },
@@ -128,7 +128,7 @@ function waterfall(r = result, c = lastCond) {
     const op = x.operatingH, avail = op * A;
     const afterStandby = avail * x.utilization * x.truckUtil;
     const afterDelays = afterStandby * c.jobEff;
-    const cond = c.skyF * c.dustF * (1 - c.assumptions.darkEffLoss * x.darkFrac);
+    const cond = c.skyF * c.dustF * (c.surfF ?? 1) * (1 - c.assumptions.darkEffLoss * x.darkFrac);
     const eff = afterDelays * cond;
     return { name: x.name, clock: `${hToClock(x.start)}–${hToClock(x.end)}`, dark: x.darkFrac, eff, rows: [
       { key: 'Scheduled shift', h: x.lenH, total: true },
@@ -136,7 +136,7 @@ function waterfall(r = result, c = lastCond) {
       { key: 'Mechanical downtime (availability)', h: -(op - avail) },
       { key: 'Standby (face clean-up, blasting, relocation, fuelling)', h: -(avail - afterStandby) },
       { key: 'Small operational delays (job efficiency)', h: -(afterStandby - afterDelays) },
-      { key: `Weather, dust & darkness (${(x.darkFrac * 100).toFixed(0)} % in the dark)`, h: -(afterDelays - eff) },
+      { key: `Weather, road surface, dust & darkness (${(x.darkFrac * 100).toFixed(0)} % in the dark)`, h: -(afterDelays - eff) },
       { key: 'Effective production time', h: eff, total: true },
     ] };
   });
@@ -277,7 +277,8 @@ function graderPlan() {
   const interval = intervalOf(prog);
   const share = Math.max(0.05, Math.min(1, (+s.site.graderRoadSharePct || 75) / 100));
   const needH = interval > 0 ? hPerBlading / interval : 0;    // grader hours needed per operating hour
-  const perGrader = A.availability * share;                 // haul-road hours one grader gives per operating hour
+  const gAvail = Math.max(0.05, Math.min(1, (+s.site.graderAvailPct || A.availability * 100) / 100));
+  const perGrader = gAvail * share;                 // haul-road hours one grader gives per operating hour
   const need = needH / perGrader;
   const recommend = needH > 0 ? Math.max(1, Math.ceil(need - 1e-9)) : 0;
   const countSet = s.site.graderCount !== '' && s.site.graderCount != null;
@@ -291,7 +292,7 @@ function graderPlan() {
     const nb = needOf(base);
     coverage = Math.max(0, Math.min(1, (availH - nb) / (needH - nb)));
   }
-  return { prog, base, gm, roadKm, widest, widthM, autoW, effBlade, passes, kmPerH, hPerBlading, interval, share, need, recommend, count, countSet, coverage };
+  return { prog, base, gm, roadKm, widest, widthM, autoW, effBlade, passes, kmPerH, hPerBlading, interval, share, gAvail, need, recommend, count, countSet, coverage };
 }
 let gPlan = null;
 function graderText(r = result) {
@@ -300,7 +301,7 @@ function graderText(r = result) {
   const head = `${esc(g.gm.name)}: ${g.passes} pass${g.passes > 1 ? 'es' : ''} across a ${fmt('len', g.widthM, 0)} ${unit('len')} running surface${+state.site.roadWidthM > 0 ? '' : ` (3.5 × widest truck ${fmt('len', g.widest, 1)} ${unit('len')})`} → ${fmt('len', g.kmPerH * 1000, 0)} ${unit('len')} of road per hour; whole ${fmt('len', g.roadKm * 1000, 0)} ${unit('len')} haul road = ${g.hPerBlading.toFixed(1)} h.`;
   if (!g.interval) return `${head} No grading program selected.`;
   const cov = g.coverage < 0.995 ? ` <b class="warn-t">Not enough graders for this program</b> — they can fully run "${esc(g.base.name)}" and ${Math.round(g.coverage * 100)} % of the step up to "${esc(g.prog.name)}", so the road is in between (more RR, less snow cleared than planned).` : ' The program is fully covered.';
-  return `${head}<br>"${esc(g.prog.name)}" needs <b>${g.need.toFixed(2)} graders</b> (blade the road every ${g.interval.toFixed(1)} h; ${Math.round(GRADER_ASSUME.availability * 100)} % availability, ${Math.round(g.share * 100)} % of grader time on the haul road) → <b>recommended ${g.recommend}</b>. ${g.countSet ? `You have ${g.count}.` : `Using ${g.count} (leave blank = recommended).`}${cov}${tkm > 0 ? `<br><small>Check: Long (1968) — 1 grader + water truck per 45,000 t·km of daily haulage → ${(tkm / GRADER_ASSUME.tkmPerGrader).toFixed(1)} for ${Math.round(tkm).toLocaleString('en-US')} t·km/day.</small>` : ''}`;
+  return `${head}<br>"${esc(g.prog.name)}" needs <b>${g.need.toFixed(2)} graders</b> (blade the road every ${g.interval.toFixed(1)} h; ${Math.round(g.gAvail * 100)} % grader availability, ${Math.round(g.share * 100)} % of grader time on the haul road) → <b>recommended ${g.recommend}</b>. ${g.countSet ? `You have ${g.count}.` : `Using ${g.count} (leave blank = recommended).`}${cov}${tkm > 0 ? `<br><small>Check: Long (1968) — 1 grader + water truck per 45,000 t·km of daily haulage → ${(tkm / GRADER_ASSUME.tkmPerGrader).toFixed(1)} for ${Math.round(tkm).toLocaleString('en-US')} t·km/day.</small>` : ''}`;
 }
 
 function toEngineInput(siteIn = null, main = !siteIn) {
@@ -423,8 +424,8 @@ function weatherLabel(r = result) {
 function infoHTML(kind) {
   let body = '';
   if (kind === 'grading') {
-    body = `<b>Grader maintenance in the model</b><table><tr><th>Option</th><th>Snow penalty removed</th><th>Snow speed cap</th><th>Mud / wet penalty kept</th><th>Extra RR</th></tr>${GRADING.map(g => `<tr${g.id === state.site.gradingId ? ' class="sel"' : ''}><td>${esc(g.name)}</td><td>${Math.round(g.snowClear * 100)} % <small>(ice ${Math.round(g.snowClear * 50)} %)</small></td><td>× ${(1 + 0.6 * g.snowClear).toFixed(2)}</td><td>${Math.round(g.keep * 100)} %</td><td>+${g.rrExtra} %</td></tr>`).join('')}</table>
-      <small>Snow penalty = extra rolling resistance and lost traction on packed / loose snow. Snow speed caps (packed 40, loose 30, ice 25 km/h) are raised by the factor shown. Planning estimates. With a grader model and number entered, a fleet that cannot keep up does only part of the program; the rest of the effect moves towards "No grader".</small>`;
+    body = `<b>Grader maintenance in the model</b><table><tr><th>Option</th><th>Snow penalty removed</th><th>Snow speed cap</th><th>Mud / wet penalty kept</th><th>Extra RR</th><th>Whole road bladed every</th></tr>${GRADING.map(g => `<tr${g.id === state.site.gradingId ? ' class="sel"' : ''}><td>${esc(g.name)}</td><td>${Math.round(g.snowClear * 100)} % <small>(ice ${Math.round(g.snowClear * 50)} %)</small></td><td>× ${(1 + 0.6 * g.snowClear).toFixed(2)}</td><td>${Math.round(g.keep * 100)} %</td><td>+${g.rrExtra} %</td><td>${g.intervalH === 'shift' ? 'shift' : g.intervalH === 'half' ? '½ shift' : g.intervalH ? g.intervalH + ' h' : '—'}</td></tr>`).join('')}</table>
+      <small>Snow penalty = extra rolling resistance and lost traction on packed / loose snow. Snow speed caps (packed 40, loose 30, ice 25 km/h) are raised by the factor shown. Planning estimates. With a grader model and number entered, a fleet that cannot keep up runs the best lower program fully and only part of the step up. Graders do the snow work (no plow trucks); crushed rock from a scraper treats ice on ramps and corners. Snow, ice, mud and break-up roads also cost 2–4 % production (road edges and berms hard to see), removed by grading in the same share.</small>`;
   } else if (kind === 'road') {
     body = `<b>Road type (dry, base values)</b><table><tr><th>Road</th><th>RR</th><th>Traction μ</th></tr>${ROADS.map(r => `<tr${r.id === state.site.roadId ? ' class="sel"' : ''}><td>${esc(r.name)}</td><td>${r.rr} %</td><td>${r.traction}</td></tr>`).join('')}</table><small>${esc(ROAD_SRC)} Weather and snow add to these month by month.</small>`;
   } else if (kind === 'water') {

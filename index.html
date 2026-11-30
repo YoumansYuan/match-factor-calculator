@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=202611300623">
+  <link rel="stylesheet" href="css/styles.css?v=202611300637">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -151,6 +151,7 @@
           <label>Grader model<select data-bind="site.graderModelId" id="sel-grader"></select></label>
           <label>Number of graders<input type="number" data-bind="site.graderCount" min="0" step="1" placeholder="recommended"></label>
           <label>Haul-road running surface<select data-bind="site.roadWidthM"><option value="">Auto (3.5 × widest truck)</option><option value="35">35 m (115 ft)</option><option value="22">22 m (72 ft)</option><option value="16">16 m (52 ft)</option><option value="7">7 m (23 ft)</option></select></label>
+          <label>Grader availability <span class="u">%</span><input type="number" data-bind="site.graderAvailPct" min="5" max="100" step="1" title="Share of operating time a grader is mechanically fit (breakdowns, servicing, tyres). Default 85 % — planning estimate"></label>
           <label>Grader time on the haul road <span class="u">%</span><input type="number" data-bind="site.graderRoadSharePct" min="5" max="100" step="5" title="The rest goes to loading areas, dumps, ramps and benches"></label>
           <div class="resolved span3" id="grader-derived"></div>
           <label class="check"><input type="checkbox" data-bind="site.waterTruck" id="water-cb"> Water truck for dust control <span data-info="water"></span></label>
@@ -350,7 +351,7 @@
   Planning-level estimates only — calibrate against site time studies and dispatch data. Equipment names are trademarks of their owners; this tool is independent and not affiliated with any manufacturer.
 </footer>
 
-<script type="module" src="js/app.js?v=202611300623"></script>
+<script type="module" src="js/app.js?v=202611300637"></script>
 <div id="print-report" aria-hidden="true"></div>
 </body>
 </html>
