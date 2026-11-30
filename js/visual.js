@@ -1,9 +1,9 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202611280644';
-import { hToClock } from './conditions.js?v=202611280644';
-import { byId } from './engine.js?v=202611280644';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202611280644';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202611300415';
+import { hToClock } from './conditions.js?v=202611300415';
+import { byId } from './engine.js?v=202611300415';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202611300415';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -324,8 +324,8 @@ function renderSummary() {
       <div class="v-sug">${sug}</div>
     </div>
     <div class="v-stats">
-      <div class="v-stat"><span class="lbl">Moved per hour${R.season ? ' · season average' : ''}</span><b>${fmtU('rate', R.prod.tph, 0)}</b><small>${fmtU("mass", R.prod.dayT, 0)} per day · ${api.cond().nShifts > 1 ? "day + night shift" : "day shift"}</small></div>
-      <div class="v-stat"><span class="lbl">Volume per hour</span><b>${fmt('vol', R.prod.tph / api.matDerived().bank, 0)} ${api.bcU()}</b><small>dug · ${fmt('vol', R.prod.tph / api.matDerived().loose, 0)} ${api.lcU()} at the dump</small></div>
+      <div class="v-stat"><span class="lbl" title="Operating hour = shift minus meetings / shift change. All other losses are already taken out.">Moved per operating hour${R.season ? ' · season avg' : ''}</span><b>${fmtU('rate', R.prod.tph, 0)}</b><small>${fmtU("mass", R.prod.dayT, 0)} per day · ${api.cond().nShifts > 1 ? "day + night shift" : "day shift"}</small></div>
+      <div class="v-stat"><span class="lbl">Volume per operating hour</span><b>${fmt('vol', R.prod.tph / api.matDerived().bank, 0)} ${api.bcU()}</b><small>dug · ${fmt('vol', R.prod.tph / api.matDerived().loose, 0)} ${api.lcU()} at the dump<br>per shift: <b>${fmt('vol', R.prod.shiftT / api.matDerived().bank, 0)} ${api.bcU()}</b> · ${fmt('vol', R.prod.shiftT / api.matDerived().loose, 0)} ${api.lcU()}</small></div>
       ${targetCard()}
       <div class="v-stat"><span class="lbl">Per year</span><b>${fmt('mass', R.prod.yearT / 1e6, 2)} M ${unit('mass')}</b><small>${st.ops.daysPerYear} days · ${st.ops.shiftPattern === 'daynight' ? 'day + night shift' : 'day shift only'}</small></div>
       <div class="v-stat"><span class="lbl">Slowest link</span><b>${/^loaders/.test(R.prod.bottleneck) ? 'Excavator' : 'Trucks'}</b><small>${/^loaders/.test(R.prod.bottleneck) ? 'trucks queue at the excavator' : 'the excavator waits for trucks'}</small></div>

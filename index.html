@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=202611280644">
+  <link rel="stylesheet" href="css/styles.css?v=202611300415">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -23,6 +23,7 @@
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="visual" role="tab">Visual</button>
     <button class="tab" data-tab="calc" role="tab">Detailed</button>
+    <button class="tab" data-tab="sched" role="tab">Production schedule</button>
     <button class="tab" data-tab="equip" role="tab">Equipment Data</button>
     <button class="tab" data-tab="method" role="tab">Method &amp; Sources</button>
   </nav>
@@ -314,6 +315,15 @@
 </section>
 
 <!-- ============================================================ EQUIPMENT DATA -->
+<section id="tab-sched" class="tabpanel">
+  <div class="sched-wrap">
+    <div class="sched-head"><div><h2>Production schedule</h2>
+      <p class="muted">Average production per working day, period by period, from the start date to the finish (or end) date, with the month-by-month site weather at the level chosen in the top bar. The climate data are monthly, so weeks inside one month share the same daily rate.</p></div>
+      <div class="sched-ctl"><div class="seg sm" id="sched-view"><button data-v="week">By week</button><button data-v="month">By month</button></div><button class="btn ghost sm" id="sched-csv">Download CSV</button></div></div>
+    <div id="sched-out"></div>
+  </div>
+</section>
+
 <section id="tab-equip" class="tabpanel">
   <div class="doc">
     <h2>Equipment data</h2>
@@ -332,7 +342,7 @@
   Planning-level estimates only — calibrate against site time studies and dispatch data. Equipment names are trademarks of their owners; this tool is independent and not affiliated with any manufacturer.
 </footer>
 
-<script type="module" src="js/app.js?v=202611280644"></script>
+<script type="module" src="js/app.js?v=202611300415"></script>
 <div id="print-report" aria-hidden="true"></div>
 </body>
 </html>
