@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611301343';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611301343';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611301343';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611301343';
-import { renderEquipment, renderMethod } from './docs.js?v=202611301343';
-import { initVisual, updateVisual } from './visual.js?v=202611301343';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611301343';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611301343';
-import { CLIMATE } from './data/equipment.js?v=202611301343';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202611301951';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202611301951';
+import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202611301951';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202611301951';
+import { renderEquipment, renderMethod } from './docs.js?v=202611301951';
+import { initVisual, updateVisual } from './visual.js?v=202611301951';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202611301951';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202611301951';
+import { CLIMATE } from './data/equipment.js?v=202611301951';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -864,6 +864,17 @@ function reportMonths(sr, md, avgBcm) {
   return `<svg viewBox="0 0 ${W} ${H}" class="pr-months-svg">${bars}<line x1="0" x2="${W}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}" class="m-avg"/></svg>
     <p class="pr-note">${bcU()} per working day${byQ ? ' (quarter averages)' : ''}, all shifts and losses included · dashed line = average ${fmt('vol', avgBcm, 0)} · lighter bars are below average · mean air temperature under each bar · axis starts at ${fmt('vol', vmin, 0)}, not zero.</p>`;
 }
+// Finish window for the report: optimistic (slider −1) to cautious (+1) finish date, with the current slider position marked
+function finishWindow(tgt) {
+  const R = seasonRangeRes, se = state.season, cur = seasonResult && seasonResult.finish;
+  const [lo, hi] = R ? R.map(x => x && x.finish) : [null, null];
+  if (!lo || !cur) return `<div class="pr-tile pr-win"><span>Finish</span><b>${esc(tgt.finish)}</b><small>${tgt.workDays.toFixed(0)} working days from ${esc(tgt.start)}</small></div>`;
+  const d = x => Date.parse(x.date), span = hi ? d(hi) - d(lo) : 0, pos = span > 0 ? Math.max(0, Math.min(1, (d(cur) - d(lo)) / span)) : 0.5;
+  return `<div class="pr-tile pr-win"><span>Finish window · weather range</span>
+    <b>${esc(lo.date)} <i>→</i> ${hi ? esc(hi.date) : `after ${esc(se.end || 'the schedule end')}`}</b>
+    <div class="pr-wbar"><i style="left:${(pos * 100).toFixed(1)}%"></i></div><div class="pr-wlab"><span>optimistic · ${lo.workDays.toFixed(0)} d</span><span>cautious · ${hi ? hi.workDays.toFixed(0) : '?'} d</span></div>
+    <small>Marker = this plan: <em>${esc(cur.date)}</em>, ${cur.workDays.toFixed(0)} working days from ${esc(tgt.start)} (${esc(levelLabel(se.level).toLowerCase())})</small></div>`;
+}
 function buildReport() {
   const el = $('#print-report'), r = result; if (!el || !r) return;
   const p = r.prod, md = matDerived(), tgt = targetCalc(r), wf = waterfall(), st = state, o = st.ops, sr = seasonResult;
@@ -908,7 +919,7 @@ function buildReport() {
     </section>
     <section class="pr-hero pr-hero2">
       ${tgt.ok ? tile('Target', `${fmt('vol', tgt.V, 0)} ${volU(tgt.basis)}`, `${tgt.totalLoads.toLocaleString('en-US')} truck loads`) : tile('Target', '—', 'not set')}
-      ${tgt.ok ? tile('Finish', esc(tgt.finish), `${tgt.workDays.toFixed(0)} working days from ${esc(tgt.start)}`) : tile('Per year', `${fmt('vol', p.yearT / md.bank / 1e6, 2)} M ${bcU()}`, `${o.daysPerYear} working days`)}
+      ${tgt.ok ? finishWindow(tgt) : tile('Per year', `${fmt('vol', p.yearT / md.bank / 1e6, 2)} M ${bcU()}`, `${o.daysPerYear} working days`)}
       ${tile('Fleet', `${nL} loader${nL > 1 ? 's' : ''} · ${N} trucks`, `MF = 1 at ${r.trucksForMF1 ? r.trucksForMF1.toFixed(1) : '—'} trucks · deploy ${Math.ceil(r.trucksForMF1WithAvail || 0)} incl. availability`)}
       ${tile('Bottleneck', esc(p.bottleneck), `loaders ${(p.loaderEff * 100).toFixed(0)} % busy · trucks ${(p.truckEff * 100).toFixed(0)} % · breakdown loss ${((p.availLoss || 0) * 100).toFixed(0)} %`)}
     </section>

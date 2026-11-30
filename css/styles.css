@@ -187,7 +187,11 @@ details.sub > summary { cursor: pointer; font-size: 12px; color: var(--ink-2); f
   .pr-mf span { display: block; font-size: 6.5pt; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
   .pr-mf b { display: block; font-size: 22pt; line-height: 1.05; } .pr-mf small { color: #fff !important; font-weight: 600; font-size: 7pt; opacity: .9; }
   .pr-hero { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 5px; margin-top: 8px; }
-  .pr-hero2 { grid-template-columns: 1fr 1fr 1.25fr 1.25fr; margin-top: 5px; }
+  .pr-hero2 { grid-template-columns: 0.85fr 1.7fr 1.15fr 1.15fr; margin-top: 5px; }
+  .pr-win { border-color: var(--acc); } .pr-win b i { font-style: normal; color: var(--mut); font-weight: 400; } .pr-win small em { font-style: normal; font-weight: 700; color: var(--ink); }
+  .pr-wbar { position: relative; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #e9dcbc, #c9a75c); margin: 3px 5px 1px; }
+  .pr-wbar i { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--acc); border: 1.5px solid #fff; box-shadow: 0 0 0 .6px var(--acc); }
+  #print-report .pr-wlab { display: flex; justify-content: space-between; font-size: 6.3pt; color: var(--mut); margin: 0 0 1px; } #print-report .pr-wlab span { display: inline; font-size: 6.3pt; text-transform: none; letter-spacing: 0; font-weight: 400; }
   .pr-tile { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px 5px; background: #fff; }
   .pr-tile span { display: block; font-size: 6.6pt; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); font-weight: 600; }
   .pr-tile b { display: block; font-size: 13pt; line-height: 1.2; font-variant-numeric: tabular-nums; } .pr-tile small { display: block; font-size: 7pt; line-height: 1.25; }
