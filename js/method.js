@@ -1,9 +1,9 @@
 // Method & Sources page: content (with typeset formulas and numbered in-line citations) and its search.
 // Formulas are written in a small TeX subset (js/mathml.js) and rendered as native MathML.
 // Every number quoted here must match the engine; tables marked "live" are generated from js/data/equipment.js.
-import { mb, m, texText } from './mathml.js?v=202612010238';
-import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612010238';
-import { FROST } from './season.js?v=202612010238';
+import { mb, m, texText } from './mathml.js?v=202612010321';
+import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612010321';
+import { FROST } from './season.js?v=202612010321';
 
 const T = String.raw;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -265,10 +265,11 @@ P('data', 'Data and checks', 'Where the equipment numbers come from, every defau
 S('equipment', '22. Equipment data', `<ul>
 <li>Every number carries a source (spec sheet, brochure or handbook page) ${c('OEMT')}${c('OEML')}${c('CAT47')}${c('KOM32')}. Values the manufacturer does not publish are flagged <span class="badge est">estimate</span> with the derivation shown.</li>
 <li><b>Digitised curves</b>: CAT 777E ${c('CAT47', 'p.10-49/50')}, CAT 745C ${c('CAT47', 'p.1-29/30')}, CAT 797F ${c('CAT47', 'p.10-82/83')}, Komatsu 830E-AC and 930E-4 ${c('KOM32', 'p.5A-37/39')} — rimpull and continuous-retarding envelopes read from the handbook charts and checked against ${m(T`F \approx \eta P / v`)}. Komatsu -5 trucks use the previous model's chart (same engine).</li>
+<li><b>Dozers</b> (reference only, not used in the calculation yet): CAT D11, D11T, D11R, D10, D9, D8, D6 and the 854K wheel dozer. Specifications from cat.com and the handbook ${c('CAT47', 'p.19-15…19-70, 22-3')}; maximum dozing production curves digitised from ${c('CAT47', 'p.19-51…19-53')} (uncorrected loose m³/h vs dozing distance, to be multiplied by the job factors of p.19-55). Current models use the curve of the equivalent T-series machine (flagged estimate).</li>
 <li><b>Scaled</b>: Komatsu 980E-5 = 930E-4 chart × net power (rimpull), × GVW (stall), × published retarding power (retarder).</li>
 <li><b>Generated</b> (no published chart: JD 460, Volvo A40, A60H): ${m(T`F(v) = \min\left(0.59 \, GMW, \; \frac{0.83 \, P}{v}\right)`)}, fitted on the digitised CAT 745C; retarding ${m(T`F = P_r / v`)} with the class-equivalent retarding power.</li>
 <li><b>Loaders</b>: bucket/stick rows carry stick length and max digging depth from the OEM range tables ${c('CAT47', 'p.7-116')}${c('OEML')}; rope-shovel dippers carry SAE struck volume, rated payload per pass and dump height.</li>
-<li><b>Graders</b>: CAT 14M3, 16M3, 18M3, 24M full specifications ${c('CAT47', 'p.11-17/18')}.</li></ul>`, 'equipment data sources digitised curves generated estimate OEM spec sheet'),
+<li><b>Graders</b>: CAT 14M3, 16M3, 18M3, 24M full specifications ${c('CAT47', 'p.11-17/18')}.</li></ul>`, 'equipment data sources digitised curves generated estimate OEM spec sheet dozer bulldozer D11 D10 D9 D8 D6 854K blade ripper dozing production'),
 S('defaults', '23. Default values and assumptions', tbl(['Input', 'Default', 'Basis'], [
   ['Shifts', 'day 07:00–19:00 + night 19:00–07:00', 'site practice; editable'], ['Working days per year', '300', 'planning value'], ['Meetings / shift change', '60 min per shift', 'planning value'],
   ['Standby: face / blast / relocation / fuelling', '20 / 15 / 10 / 15 min per shift', 'planning values'], ['Job efficiency', `55 min/h ${c('KOM32')}${c('SME104')}`, 'handbooks (SME E 0.75–0.90)'],
@@ -322,7 +323,7 @@ export function methodHTML() {
 // ---------------------------------------------------------------- search
 const SYN = {
   rimpull: ['tractive', 'drive force', 'gradeability', 'traction'], retarder: ['braking', 'downhill', 'retarding', 'brake'], mf: ['match factor'], 'match': ['mf'],
-  rr: ['rolling resistance'], resistance: ['rr', 'grade'], bcm: ['bank', 'in-situ'], lcm: ['loose', 'swell'], swell: ['loose', 'bank'], frost: ['frozen', 'freezing', 'winter'],
+  rr: ['rolling resistance'], dozer: ['bulldozer', 'dozing', 'blade', 'ripper'], bulldozer: ['dozer'], ripper: ['dozer', 'rip'], resistance: ['rr', 'grade'], bcm: ['bank', 'in-situ'], lcm: ['loose', 'swell'], swell: ['loose', 'bank'], frost: ['frozen', 'freezing', 'winter'],
   snow: ['winter', 'grader', 'snowfall'], grader: ['grading', 'blading', 'road maintenance'], fuel: ['co2', 'diesel', 'litres'], availability: ['breakdown', 'binomial'],
   cycle: ['cycle time'], passes: ['pass', 'bucket'], speed: ['velocity', 'km/h'], weather: ['climate', 'season'], season: ['monthly', 'climate', 'weather'], thaw: ['break-up', 'spring'],
   shift: ['time', 'utilization', 'efficiency'], density: ['bank', 'loose', 'swell'], altitude: ['elevation', 'derate'], profile: ['haul road', 'elevation'],

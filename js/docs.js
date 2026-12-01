@@ -1,7 +1,8 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612010238';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202612010238';
-import { steadySpeed } from './engine.js?v=202612010238';
-import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612010238';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612010321';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202612010321';
+import { steadySpeed } from './engine.js?v=202612010321';
+import { DOZERS, DOZER_CLASSES, DOZER_CURVES, DOZER_CURVE_SRC, DOZER_FACTORS, DOZER_FACTOR_SRC } from './data/dozers.js?v=202612010321';
+import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612010321';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -15,7 +16,7 @@ function table(rows) { return `<table class="tbl"><tbody>${rows.map(([a, b, flag
 const EQ_CLASSES = [
   { id: 'rigid', name: 'Rigid body trucks', group: 'truck' }, { id: 'adt', name: 'Articulated trucks (ADT)', group: 'truck' },
   { id: 'backhoe', name: 'Hydraulic excavators (backhoe)', group: 'loader' }, { id: 'shovel', name: 'Shovels (rope / face)', group: 'loader' },
-  { id: 'grader', name: 'Motor graders', group: 'grader' },
+  { id: 'grader', name: 'Motor graders', group: 'grader' }, ...DOZER_CLASSES,
 ];
 const brandKey = b => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo' }[b] || 'other');
 let eqFilter = (() => { try { return JSON.parse(localStorage.getItem('mfc-eq-filter')) || {}; } catch (e) { return {}; } })();
@@ -42,7 +43,54 @@ function graderDetail(g) {
   ])}<ul class="note"><li>${esc(GRADER_SRC)}</li><li>${esc(g.note)}</li></ul></div>
   <div><p class="note">In the calculator the blade length sets the passes across the haul road: effective blade = blade × cos 30° − 0.6 m overlap (CAT Handbook grader production), blading at 8 km/h (gears 3–4) × 0.8 efficiency — see Method, "Haul-road maintenance and graders".</p></div></div>`;
 }
+function dozerDetail(d) {
+  const e = d.estimate || {};
+  const big = d.blades.filter(b => !b.lgp && !b.est).reduce((a, b) => (b.m3 > a.m3 ? b : a));
+  const kpa = d.groundKpa || (d.contactM2 ? d.weightKg * 9.80665 / d.contactM2 / 1000 : null);
+  const psi = v => (v * 0.145038).toFixed(1);
+  const sp = a => a ? `${a.map(v => fmt('speed', v, 1)).join(' · ')} ${unit('speed')}` : '—';
+  const curves = Object.entries(d.curves || {});
+  const r = d.ripper;
+  return `<div class="eq-kpis">
+    <div><span>Net power</span><b>${fmt('power', d.netKw, 0)}</b><i>${unit('power')}${d.netKwRev ? ` · reverse ${fmt('power', d.netKwRev, 0)}` : ''}</i></div>
+    <div><span>Operating weight</span><b>${fmt('mass', d.weightKg / 1000, 1)}</b><i>${unit('mass')}</i></div>
+    <div><span>Largest blade</span><b>${fmt('vol', big.m3, 1)}</b><i>${unit('vol')} · ${esc(big.code)}</i></div>
+    <div><span>Power / weight</span><b>${(d.netKw / (d.weightKg / 1000)).toFixed(1)}</b><i>kW/t</i></div>
+    ${d.cls === 'wheeldozer' ? `<div><span>Top speed</span><b>${fmt('speed', d.topKmh, 1)}</b><i>${unit('speed')}</i></div><div><span>Turning radius</span><b>${fmt('len', d.turnM, 1)}</b><i>${unit('len')} with blade</i></div>`
+      : `<div><span>Ripper depth</span><b>${r ? fmt('len', r.ssDepthMm / 1000, 2) : '—'}</b><i>${unit('len')} single shank${r && r.est ? ' · estimate' : ''}</i></div><div><span>Ground pressure</span><b>${kpa ? kpa.toFixed(0) : '—'}</b><i>kPa${kpa ? ` · ${psi(kpa)} psi` : ''}${d.groundKpa ? '' : ' · from weight ÷ contact area'}</i></div>`}
+  </div>
+  <div class="equip-grid"><div>${table([
+    ['Model / generation', `${esc(d.model)} — ${esc(d.gen)}`], ['Engine', esc(d.engine)],
+    ['Net power', `${fmtU('power', d.netKw, 0)}${d.netKwRev ? ` forward · ${fmtU('power', d.netKwRev, 0)} reverse` : ''}${d.grossKw ? ` · gross ${fmtU('power', d.grossKw, 0)}` : ''}${d.netKwNote ? ` <small>(${esc(d.netKwNote)})</small>` : ''}`],
+    ['Operating weight', `${fmtU('kg', d.weightKg, 0)} <small>(${esc(d.weightNote)})</small>`],
+    ...(d.cls === 'wheeldozer' ? [['Tyres', esc(d.tyres)], ['Wheelbase', fmtU('len', d.wheelbaseM, 2)], ['Turning radius with blade', fmtU('len', d.turnM, 1)], ['Top speed forward', fmtU('speed', d.topKmh, 1)]]
+      : [['Track shoe width', `${d.shoeMm} mm`], ['Track gauge / length on ground', d.gaugeM ? `${fmt('len', d.gaugeM, 2)} / ${fmt('len', d.trackM, 2)} ${unit('len')}` : '—', !!e.undercarriage], ['Ground contact area', d.contactM2 ? `${d.contactM2} m²` : '—', !!e.undercarriage]]),
+    ...(r ? [['Ripper, single shank', `max depth ${fmtU('len', r.ssDepthMm / 1000, 2)}${r.ssForceKn ? ` · penetration force ${r.ssForceKn} kN` : ''}${r.pryKn ? ` · pryout ${r.pryKn} kN` : ''}`, !!r.est],
+      ...(r.deepMm ? [['Ripper, deep-ripping shank', fmtU('len', r.deepMm / 1000, 2)]] : []), ...(r.msDepthMm ? [['Ripper, multi-shank', `max depth ${fmtU('len', r.msDepthMm / 1000, 2)}`]] : [])] : d.cls === 'dozer' ? [['Ripper', 'not printed on the spec page']] : []),
+    ['Transmission', esc(d.trans)], ...(d.fwdKmh ? [['Forward gears', sp(d.fwdKmh)], ['Reverse gears', sp(d.revKmh)]] : []),
+    ...(d.lengthM ? [['Overall length', `${fmtU('len', d.lengthM, 2)} <small>(${esc(d.lengthNote)})</small>`]] : []),
+    ...(d.widthM ? [['Width', `${fmtU('len', d.widthM, 2)} <small>(${esc(d.widthNote)})</small>`]] : []),
+    ...(d.heightM ? [['Height', `${fmtU('len', d.heightM, 2)} <small>(${esc(d.heightNote)})</small>`]] : []),
+    ['Fuel tank', fmtU('fuel', d.fuelL, 0)],
+  ])}<ul class="note">${srcList(d.src)}${Object.values(e).map(v => `<li>${est} ${esc(v)}</li>`).join('')}${d.note ? `<li>${esc(d.note)}</li>` : ''}</ul></div>
+  <div><table class="tbl"><thead><tr><th>Blade (SAE J1265)</th><th>Capacity (${unit('vol')})</th><th>Width (${unit('len')})</th><th>Height (${unit('len')})</th></tr></thead><tbody>${d.blades.map(b => `<tr><td>${esc(b.name)}${b.lgp ? ' <small class="muted">LGP</small>' : ''}</td><td>${fmt('vol', b.m3, 1)}${b.est ? ' ' + est : ''}</td><td>${b.widthM ? fmt('len', b.widthM, 2) : '—'}</td><td>${b.heightM ? fmt('len', b.heightM, 2) : '—'}</td></tr>`).join('')}</tbody></table>
+  ${curves.length ? `<figure class="eq-fig"><figcaption><b>Maximum dozing production${e.curves ? ' ' + est : ''}</b><small>Uncorrected loose ${unit('vol')} per 60-min hour vs average dozing distance. Multiply by the job correction factors (reference table below).</small></figcaption><div class="chart-box"><canvas id="eqd-${d.id}"></canvas></div>
+    <figcaption><small>${curves.map(([, k]) => esc(DOZER_CURVE_SRC[k])).join(' · ')}</small></figcaption></figure>` : ''}</div></div>`;
+}
+function drawDozerChart(d) {
+  const cv = d && document.getElementById(`eqd-${d.id}`); if (!window.Chart || !cv) return;
+  const id = cv.id; if (docCharts[id]) docCharts[id].destroy();
+  const col = { U: '--t1', SU: '--t2', CD: '--t4' }, lab = { U: 'Universal (U)', SU: 'Semi-U (SU)', CD: 'Carrydozer (CD)' };
+  docCharts[id] = new Chart(cv, { type: 'line', data: { datasets: Object.entries(d.curves).map(([b, k]) => ({ label: lab[b], data: DOZER_CURVES[k].map(([m, q]) => ({ x: toDisp('len', m), y: toDisp('vol', q) })), borderColor: css(col[b]), backgroundColor: 'transparent', pointRadius: 0, borderWidth: 2.5, tension: 0.3, borderDash: b === 'SU' ? [6, 4] : [] })) },
+    options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: false },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${Math.round(c.parsed.y)} L${unit('vol')}/h at ${c.parsed.x.toFixed(0)} ${unit('len')}` } } },
+      scales: { x: { type: 'linear', min: 0, title: { display: true, text: `average dozing distance (${unit('len')})` } }, y: { min: 0, title: { display: true, text: `max production (loose ${unit('vol')}/h)` } } } } });
+}
 function eqRow(m, kind) {
+  if (kind === 'dozer') { const big = m.blades.filter(b => !b.lgp && !b.est).reduce((a, b) => (b.m3 > a.m3 ? b : a)); const n = Object.keys(m.estimate || {}).length;
+    return `<details class="eq-row" id="eq-${m.id}" data-cls="${m.cls}" data-brand="${esc(m.brand)}" data-q="${esc(`${m.name} ${m.model} ${m.brand} ${m.type} dozer bulldozer`.toLowerCase())}" data-kind="dozer">
+    <summary><span class="eq-sw b-${brandKey(m.brand)}"></span><b>${esc(m.name)}</b><small class="eq-type">${esc(m.type)} · ${esc(m.gen)}</small><span class="eq-facts"><span>${fmtU('power', m.netKw, 0)}</span><span>${fmtU('kg', m.weightKg, 0)}</span><span>blade to ${fmtU('vol', big.m3, 1)}</span></span>${n ? `<span class="badge est">${n} estimated</span>` : ''}</summary>
+    <div class="eq-body">${dozerDetail(m)}</div></details>`; }
   if (kind === 'grader') return `<details class="eq-row" id="eq-${m.id}" data-cls="${m.cls}" data-brand="${esc(m.brand)}" data-q="${esc(`${m.name} ${m.model} ${m.brand} ${m.type} grader`.toLowerCase())}" data-kind="grader">
     <summary><span class="eq-sw b-${brandKey(m.brand)}"></span><b>${esc(m.name)}</b><small class="eq-type">${esc(m.type)} · ${esc(m.model)}</small><span class="eq-facts"><span>blade ${fmtU('len', m.bladeM, 2)}</span><span>${fmtU('power', m.netKw, 0)}</span><span>${fmtU('kg', m.weightKg, 0)}</span></span></summary>
     <div class="eq-body">${graderDetail(m)}</div></details>`;
@@ -214,14 +262,14 @@ export function openEquipment(id) {
 
 export function renderEquipment(el) {
   if (!el) return;
-  const brands = [...new Set([...TRUCKS, ...LOADERS, ...GRADERS].map(x => x.brand))].sort();
-  let h = `<div class="eq-bar"><input type="search" class="eq-q" placeholder="Search model, e.g. 745, 930E, 4100…" value="${esc(eqFilter.q || '')}" aria-label="Search equipment">
+  const brands = [...new Set([...TRUCKS, ...LOADERS, ...GRADERS, ...DOZERS].map(x => x.brand))].sort();
+  let h = `<div class="eq-bar"><input type="search" class="eq-q" placeholder="Search model, e.g. 745, 930E, 4100, D11…" value="${esc(eqFilter.q || '')}" aria-label="Search equipment">
     <span class="eq-chips" data-f="cls"><button data-v="">All types</button>${EQ_CLASSES.map(c => `<button data-v="${c.id}">${esc(c.name)}</button>`).join('')}</span>
     <span class="eq-chips" data-f="brand"><button data-v="">All brands</button>${brands.map(b => `<button data-v="${esc(b)}">${esc(b)}</button>`).join('')}</span>
     <span class="eq-count muted"></span></div>`;
   h += `<section class="eq-sec eq-sec-cmp" data-cmp="1">${compareHTML()}</section>`;
   EQ_CLASSES.forEach(c => {
-    const list = (c.group === 'truck' ? TRUCKS : c.group === 'grader' ? GRADERS : LOADERS).filter(x => x.cls === c.id).sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name, 'en', { numeric: true }));
+    const list = (c.group === 'truck' ? TRUCKS : c.group === 'grader' ? GRADERS : c.group === 'dozer' ? DOZERS : LOADERS).filter(x => x.cls === c.id).sort((a, b) => a.brand.localeCompare(b.brand) || (c.group === 'dozer' ? b.netKw - a.netKw || a.name.localeCompare(b.name) : a.name.localeCompare(b.name, 'en', { numeric: true })));
     if (!list.length) return;
     h += `<section class="eq-sec"><h3>${esc(c.name)} <small class="muted">${list.length}</small></h3>${list.map(m => eqRow(m, c.group)).join('')}</section>`;
   });
@@ -237,6 +285,7 @@ export function renderEquipment(el) {
   h += ref('Digging face setup (excavator cycle-time factor)', `<table class="tbl"><thead><tr><th>Digging depth / max digging depth</th>${KOM_CYCLE_FACTOR.cols.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${KOM_CYCLE_FACTOR.rows.map(r => `<tr><td>${esc(r.name)}</td>${KOM_CYCLE_FACTOR.f[r.id].map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <ul class="note">${SETUPS.map(st => `<li><b>${esc(st.name)}</b> — ${esc(st.note)}</li>`).join('')}</ul>`);
   h += ref('Machine condition (age &amp; reliability)', `<table class="tbl"><thead><tr><th>Condition</th><th>Mechanical availability</th><th>Engine power factor</th><th>Loader cycle multiplier</th></tr></thead><tbody>${CONDITIONS.map(c => `<tr><td>${c.name}</td><td>${(c.availability * 100).toFixed(0)} %</td><td>${c.powerFactor}</td><td>${c.cycleMult}</td></tr>`).join('')}</tbody></table><p class="note">${est} Planning presets — replace with your fleet's maintenance records (availability) where available. The power factor scales rimpull (slower climbing for worn engines/drivetrains).</p>`);
+  h += ref('Dozer production correction factors (track-type)', `<table class="tbl"><thead><tr><th>Condition</th><th>Factor</th></tr></thead><tbody>${DOZER_FACTORS.map(g => `<tr><td colspan="2"><b>${esc(g.group)}</b></td></tr>${g.rows.map(([a, b]) => `<tr><td style="padding-left:18px;white-space:normal">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}`).join('')}</tbody></table><p class="note">${esc(DOZER_FACTOR_SRC)} Dozers are listed for reference; the calculator does not use them yet.</p>`);
   h += ref('References', `<ul>${Object.values(SOURCES).map(s => `<li>${esc(s)}</li>`).join('')}</ul>`);
   el.innerHTML = h;
   applyEqFilter(el);
@@ -245,7 +294,7 @@ export function renderEquipment(el) {
     el.dataset.wired = '1';
     el.addEventListener('input', e => { if (e.target.classList.contains('eq-q')) { eqFilter.q = e.target.value; saveEqFilter(); applyEqFilter(el); } });
     el.addEventListener('click', e => { const b = e.target.closest('.eq-chips button'); if (!b) return; eqFilter[b.parentElement.dataset.f] = b.dataset.v; saveEqFilter(); applyEqFilter(el); });
-    el.addEventListener('toggle', e => { const r = e.target; if (r.classList && r.classList.contains('eq-row') && r.open && r.dataset.kind === 'truck') drawTruckChart(TRUCKS.find(t => `eq-${t.id}` === r.id)); }, true);
+    el.addEventListener('toggle', e => { const r = e.target; if (r.classList && r.classList.contains('eq-row') && r.open && r.dataset.kind === 'truck') drawTruckChart(TRUCKS.find(t => `eq-${t.id}` === r.id)); if (r.classList && r.classList.contains('eq-row') && r.open && r.dataset.kind === 'dozer') drawDozerChart(DOZERS.find(t => `eq-${t.id}` === r.id)); }, true);
   }
 }
 

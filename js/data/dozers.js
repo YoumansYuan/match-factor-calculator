@@ -1,0 +1,100 @@
+// Dozers (Equipment Data only for now — not used by the calculator). Every number carries a source; values not published
+// for that exact model are listed in `estimate` and shown with a badge.
+// Production curves: CAT Performance Handbook Ed.47 p.19-51 (U-blades), 19-52 (SU-blades D7E–D11T), 19-53 (SU-blades D6N–D8R),
+// digitised from the vector chart pages (300 dpi, thick-stroke filter, gridline calibration; read every 5 ft, ≈ ±2 %).
+// Values = maximum uncorrected production in loose m³ per 60-min hour vs average dozing distance (m).
+// Handbook conditions: 100 % efficiency, power shift with 0.05 min fixed time, cut 15 m then drift over a high wall,
+// material 1370 kg/Lm³, traction ≥ 0.5 (tracks), hydraulic blade, dig 1F / carry 2F / return 2R. The current D6/D8/D9/D10/D11
+// and the D11R use the curve of the equivalent T-series machine (same blade) — flagged estimate.
+export const DOZER_CURVES = {
+  U11CD: [[17, 3735], [20, 3395], [25, 2855], [30, 2405], [40, 1885], [50, 1560], [60, 1335], [75, 1095], [90, 925], [105, 800], [120, 710], [135, 635], [150, 575], [165, 525], [180, 480], [195, 450]],
+  U11: [[17, 3310], [20, 2990], [25, 2485], [30, 2065], [40, 1600], [50, 1310], [60, 1120], [75, 910], [90, 770], [105, 665], [120, 585], [135, 525], [150, 475], [165, 430], [180, 395], [195, 370]],
+  U10: [[17, 2195], [20, 1990], [25, 1655], [30, 1380], [40, 1070], [50, 880], [60, 755], [75, 615], [90, 520], [105, 445], [120, 395], [135, 355], [150, 320], [165, 295], [180, 270], [195, 250]],
+  U9: [[17, 1565], [20, 1415], [25, 1180], [30, 985], [40, 765], [50, 630], [60, 540], [75, 440], [90, 370], [105, 320], [120, 285], [135, 255], [150, 230], [165, 210], [180, 195], [195, 180]],
+  U8: [[17, 1040], [20, 945], [25, 795], [30, 670], [40, 525], [50, 435], [60, 375], [75, 305], [90, 260], [105, 225], [120, 200], [135, 175], [150, 160], [165, 145], [180, 135], [195, 125]],
+  SU11: [[17, 2635], [20, 2415], [25, 2050], [30, 1745], [40, 1380], [50, 1150], [60, 985], [75, 810], [90, 690], [105, 600], [120, 530], [135, 475], [150, 430], [165, 395]],
+  SU10: [[17, 1860], [20, 1700], [25, 1440], [30, 1225], [40, 965], [50, 805], [60, 690], [75, 565], [90, 480], [105, 420], [120, 370], [135, 330], [150, 300], [165, 275]],
+  SU9: [[17, 1295], [20, 1185], [25, 1000], [30, 850], [40, 670], [50, 555], [60, 480], [75, 390], [90, 335], [105, 290], [120, 255], [135, 230], [150, 210], [165, 190]],
+  SU8: [[17, 775], [20, 710], [25, 610], [30, 520], [40, 415], [50, 350], [60, 300], [75, 250], [90, 210], [105, 185], [120, 160], [135, 145], [150, 135], [165, 120]],
+  SU6: [[17, 510], [20, 470], [25, 400], [30, 340], [40, 270], [50, 225], [60, 195], [75, 160], [88, 140]],
+};
+export const DOZER_CURVE_SRC = {
+  U11CD: 'D11T CD Carrydozer, 11CD blade (CAT47 p.19-51)', U11: 'D11T, 11U blade (CAT47 p.19-51)', U10: 'D10T2, 10U blade (CAT47 p.19-51)', U9: 'D9T, 9U blade (CAT47 p.19-51)', U8: 'D8T, 8U blade (CAT47 p.19-51)',
+  SU11: 'D11T, 11SU blade (CAT47 p.19-52)', SU10: 'D10T2, 10SU blade (CAT47 p.19-52)', SU9: 'D9T, 9SU blade (CAT47 p.19-52)', SU8: 'D8T, 8SU blade (CAT47 p.19-52)', SU6: 'D6T, 6SU blade (CAT47 p.19-53)',
+};
+// Job condition correction factors, track-type tractor column (CAT47 p.19-55). Production = max production × factors.
+export const DOZER_FACTORS = [
+  { group: 'Operator', rows: [['Excellent', '1.00'], ['Average', '0.75'], ['Poor', '0.60']] },
+  { group: 'Material', rows: [['Loose stockpile', '1.20'], ['Hard to cut; frozen — with tilt cylinder', '0.80'], ['Hard to cut; frozen — without tilt cylinder', '0.70'], ['Hard to drift; "dead" (dry, non-cohesive) or very sticky', '0.80'], ['Rock, ripped or blasted', '0.60–0.80']] },
+  { group: 'Method', rows: [['Slot dozing', '1.20'], ['Side by side dozing', '1.15–1.25']] },
+  { group: 'Visibility', rows: [['Dust, rain, snow, fog or darkness', '0.80']] },
+  { group: 'Job efficiency', rows: [['50 min/h', '0.83'], ['40 min/h', '0.67']] },
+  { group: 'Weight', rows: [['Material density ρ (kg/Lm³)', '1370 / ρ']] },
+  { group: 'Blade', rows: [['Other blade than the chart', 'SAE capacity ÷ chart blade capacity'], ['Angle (A) or cushion (C) blade', '0.50–0.75 of straight blade']] },
+  { group: 'Grade', rows: [['Downhill / uphill', 'from the CAT grade graph (e.g. −15 % → 1.30)']] },
+];
+export const DOZER_FACTOR_SRC = 'CAT Performance Handbook Ed.47 p.19-50 (production formula and chart conditions) and p.19-55 (job condition correction factors, example: D8T/8SU, 45 m, −15 %, slot, average operator, 50 min/h, 1600 kg/Lm³ → 458 × 0.80 × 1.30 × 1.20 × 0.75 × 0.83 × 0.87 = 310 Lm³/h). Wheel dozers: production falls about 4 % per 0.01 of traction coefficient below 0.40 (p.19-50).';
+
+const CAT47 = 'CAT Performance Handbook Ed.47';
+export const DOZERS = [
+  { id: 'catd11', name: 'CAT D11', model: 'D11 (07B)', brand: 'CAT', cls: 'dozer', type: 'Track-type tractor', gen: 'Current model',
+    engine: 'Cat C32B (12 cyl, 32.1 L)', netKw: 634, netKwRev: 714, weightKg: 106614, weightNote: '11U ABR blade, single-shank ripper with pin-puller, 710 mm ES shoes, full fuel, ROPS/FOPS cab, operator',
+    blades: [{ code: 'SU', name: 'Semi-Universal', m3: 27.2, widthM: 5.584 }, { code: 'U', name: 'Universal (11U)', m3: 34.4, widthM: 6.34 }, { code: 'RU', name: 'Reclamation Universal', m3: 42, widthM: 6.395 }, { code: 'CD', name: 'Carrydozer (D11 CD, 113 700 kg)', m3: 43.6, widthM: 6.704 }],
+    ripper: { ssDepthMm: 1612, ssForceKn: 294, pryKn: 661, deepMm: 2172, msDepthMm: 1100 }, shoeMm: 710, gaugeM: 2.896, trackM: 4.444, contactM2: 6.3,
+    lengthM: 10.525, lengthNote: 'SU blade + single-shank ripper', widthM: 3.606, widthNote: 'outside of 710 mm tracks', heightM: 4.723, heightNote: 'ROPS/canopy', fuelL: 1895,
+    fwdKmh: [4, 7, 12.2], revKmh: [4.8, 8.5, 14.7], trans: '3F/3R planetary powershift, stator clutch torque divider', curves: { U: 'U11', SU: 'SU11', CD: 'U11CD' },
+    src: { Specs: 'cat.com D11 product specifications (US, read 2026-12-01): engine, net power (SAE J1349/ISO 9249, forward/reverse), weights, blades, rippers, undercarriage, transmission, dimensions, fuel.' },
+    estimate: { curves: 'Production curves are the D11T / D11T CD charts (CAT47 p.19-51/52): same 11SU / 11U / CD blades and net power (634 kW).' } },
+  { id: 'catd11t', name: 'CAT D11T', model: 'D11T', brand: 'CAT', cls: 'dozer', type: 'Track-type tractor', gen: 'Previous model (to 2018)',
+    engine: 'Cat C32 ACERT (12 cyl, 32.1 L)', netKw: 634, weightKg: 104236, weightNote: 'U ABR blade, dual tilt, single-shank ripper with pin-puller, ROPS/FOPS cab, ES shoes, full fuel, operator',
+    blades: [{ code: 'SU', name: '11SU Semi-U', m3: 27.2, widthM: 5.58, heightM: 2.75 }, { code: 'U', name: '11U Universal', m3: 34.4, widthM: 6.35, heightM: 2.83 }, { code: 'CD', name: '11 CD Carrydozer (D11T CD, 112 718 kg)', m3: 43.6, widthM: 6.71, heightM: 2.96 }],
+    ripper: { ssDepthMm: 1612, ssForceKn: 350, pryKn: 638 }, shoeMm: 710, gaugeM: 2.89, trackM: 4.44, contactM2: 6.31,
+    lengthM: 10.59, lengthNote: 'SU blade + single-shank ripper', widthM: 4.38, widthNote: 'over trunnions', heightM: 4.39, heightNote: 'FOPS cab', fuelL: 1609,
+    fwdKmh: [3.9, 6.8, 11.8], revKmh: [4.7, 8.2, 14.0], trans: '3F/3R planetary powershift', curves: { U: 'U11', SU: 'SU11', CD: 'U11CD' },
+    src: { Specs: `${CAT47} p.19-17 (tractor), p.19-49 (11SU/11U/11CD blades, SAE J1265), p.19-70 (single-shank ripper), p.19-25 (travel speeds)`, Production: `${CAT47} p.19-51 / 19-52 charts` } },
+  { id: 'catd11r', name: 'CAT D11R', model: 'D11R', brand: 'CAT', cls: 'dozer', type: 'Track-type tractor', gen: 'Older model (about 1996–2007)',
+    engine: 'Cat 3508B (V8, 34.5 L)', netKw: 634, grossKw: 698, weightKg: 104590, weightNote: '11U ABR blade, single-shank ripper, ROPS/FOPS cab, 810 mm shoes',
+    blades: [{ code: 'SU', name: '11SU Semi-U', m3: 27.2, widthM: 5.6 }, { code: 'U', name: '11U Universal', m3: 34.4, widthM: 6.358 }],
+    ripper: { ssDepthMm: 1612, deepMm: 2172, msDepthMm: 1070 }, shoeMm: 710, gaugeM: 2.896, trackM: 4.444, contactM2: 6.3,
+    widthM: 4.365, widthNote: 'over trunnions', fuelL: 1609,
+    fwdKmh: [3.9, 6.8, 11.8], revKmh: [4.7, 8.2, 14.0], trans: '3F/3R planetary powershift', curves: { U: 'U11', SU: 'SU11' },
+    src: { Specs: 'Caterpillar D11R specalog AEHQ5242-02 (05-02) as hosted by lectura-specs.com; production years from tractordata.com (secondary source).' },
+    estimate: { curves: 'Production curves are the D11T charts (same 11SU / 11U blades and 634 kW net). Edition 47 no longer lists the D11R.', dims: 'Overall length and height not taken: the brochure drawing values are unlabeled in the copy read.' } },
+  { id: 'catd10', name: 'CAT D10', model: 'D10', brand: 'CAT', cls: 'dozer', type: 'Track-type tractor', gen: 'Current model',
+    engine: 'Cat C27 (12 cyl, 27 L)', netKw: 449, netKwRev: 564, weightKg: 70256, weightNote: 'cat.com operating weight (Tier 4 Final)',
+    blades: [{ code: 'SU', name: '10SU ABR Semi-U', m3: 18.5, widthM: 4.94, heightM: 2.12 }, { code: 'U', name: '10U ABR Universal', m3: 22.0, widthM: 5.26, heightM: 2.12 }],
+    ripper: { ssDepthMm: 1504, ssForceKn: 219, deepMm: 1988 }, shoeMm: 610, gaugeM: 2.55, trackM: 3.88, contactM2: 4.74,
+    lengthM: 9.158, lengthNote: 'SU blade + single-shank ripper', widthM: 3.759, widthNote: 'over trunnions', heightM: 4.134, heightNote: 'FOPS cab', fuelL: 1269,
+    fwdKmh: [4, 5.4, 7.2, 9.6, 12.5], revKmh: [5.2, 6.7, 9, 12.1, 15.7], trans: 'Planetary powershift, gears 1.0–3.0 in half steps', curves: { U: 'U10', SU: 'SU10' },
+    src: { Specs: 'cat.com D10 product specifications (US, read 2026-12-01).' },
+    estimate: { curves: 'Production curves are the D10T2 charts (CAT47 p.19-51/52): same 10SU / 10U blades, 447 vs 449 kW.' } },
+  { id: 'catd9', name: 'CAT D9', model: 'D9', brand: 'CAT', cls: 'dozer', type: 'Track-type tractor', gen: 'Current model',
+    engine: 'Cat C18 (6 cyl, 18.1 L)', netKw: 328, netKwNote: 'Tier 4 Final / Stage V; 337 kW Tier 2/3 equivalent', weightKg: 49988, weightNote: 'SU blade + single-shank ripper, ES shoes, ROPS/FOPS cab, operator (U blade: 50 513 kg)',
+    blades: [{ code: 'SU', name: 'Semi-Universal', m3: 13.6, widthM: 4.35, heightM: 1.934 }, { code: 'U', name: 'Universal', m3: 16.6, widthM: 4.68, heightM: 1.934 }],
+    ripper: { ssDepthMm: 1231, ssForceKn: 158, pryKn: 332 }, shoeMm: 610, gaugeM: 2.25, trackM: 3.47, contactM2: 4.23,
+    lengthM: 8.219, lengthNote: 'SU blade + single-shank ripper', widthM: 3.31, widthNote: 'over trunnions', heightM: 3.82, heightNote: 'FOPS cab', fuelL: 963,
+    fwdKmh: [3.5, 6.3, 11], revKmh: [4.4, 7.8, 13.6], trans: '3F/3R planetary powershift, differential steer', curves: { U: 'U9', SU: 'SU9' },
+    src: { Specs: 'cat.com D9 product specifications (US, read 2026-12-01).' },
+    estimate: { curves: 'Production curves are the D9T charts (CAT47 p.19-51/52): 9SU 13.5 / 9U 16.4 m³ there vs 13.6 / 16.6 m³ now.' } },
+  { id: 'catd8', name: 'CAT D8', model: 'D8 (build 22A)', brand: 'CAT', cls: 'dozer', type: 'Track-type tractor', gen: 'Current model',
+    engine: 'Cat C15', netKw: 271, weightKg: 39500, weightNote: 'standard SU arrangement, 610 mm shoes (LGP 38 085 kg)', groundKpa: 89.7,
+    blades: [{ code: 'SU', name: 'Semi-Universal', m3: 10.3 }, { code: 'U', name: '8U Universal (D8T)', m3: 11.8, widthM: 4.25, est: true }, { code: 'SU', name: 'LGP Semi-Universal', m3: 9.9, lgp: true }],
+    ripper: { ssDepthMm: 1130, ssForceKn: 127.4, est: true }, shoeMm: 610, gaugeM: 2.08, trackM: 3.21, contactM2: 3.91, fuelL: 627,
+    trans: 'Fully automatic 4-speed with lock-up clutch torque divider', curves: { U: 'U8', SU: 'SU8' },
+    src: { Specs: 'cat.com D8 product specifications (US, read 2026-12-01): engine, net power, weights, ground pressure, SU blades, fuel, transmission.', 'D8T values': `${CAT47} p.19-15 (undercarriage), p.19-45 (8U blade), p.19-68 (single-shank ripper)` },
+    estimate: { undercarriage: 'Track gauge, length on ground and contact area are the D8T values (cat.com does not print them for the D8).', ripper: 'Single-shank ripper is the D8T value.', curves: 'Production curves are the D8T charts (233 kW; the D8 has 271 kW, so they are likely conservative).' } },
+  { id: 'catd6', name: 'CAT D6', model: 'D6', brand: 'CAT', cls: 'dozer', type: 'Track-type tractor', gen: 'Current model',
+    engine: 'Cat C9.3B', netKw: 161, weightKg: 22130, weightNote: 'push-arm SU arrangement, 610 mm shoes (VPAT 22 275 kg; LGP up to 23 911 kg)', groundKpa: 54,
+    blades: [{ code: 'SU', name: 'Semi-Universal (push arm)', m3: 5.7 }, { code: 'VPAT', name: 'VPAT', m3: 4.1 }, { code: 'SU', name: 'LGP 760 mm Semi-Universal', m3: 5.8, lgp: true }, { code: 'S', name: 'LGP 915 mm Straight', m3: 3.8, lgp: true }],
+    shoeMm: 610, fuelL: 341, trans: 'Fully automatic 4-speed powershift', curves: { SU: 'SU6' },
+    src: { Specs: 'cat.com D6 product specifications (US, read 2026-12-01): engine, net power, operating weights, ground pressures, blades, fuel, transmission.' },
+    estimate: { curves: 'Production curve is the D6T 6SU chart (CAT47 p.19-53, 149 kW, 5.35 m³); the D6 has 161 kW and 5.7 m³.' } },
+  { id: 'cat854k', name: 'CAT 854K', model: '854K', brand: 'CAT', cls: 'wheeldozer', type: 'Wheel dozer', gen: 'Edition 47 model',
+    engine: 'Cat C32 ACERT (12 cyl, 32.1 L)', netKw: 607, weightKg: 98100, weightNote: 'Semi-U blade, ROPS cab, full fuel, operator',
+    blades: [{ code: 'SU', name: 'Semi-U', m3: 25.4, widthM: 6.321, heightM: 2.179 }],
+    tyres: '45/65R45 ★★ (L-4)', turnM: 11.7, wheelbaseM: 5.89, lengthM: 13.41, lengthNote: 'with dozer blade', widthM: 4.58, widthNote: 'over standard tyres', heightM: 5.59, heightNote: 'top of ROPS', fuelL: 1562,
+    topKmh: 21.2, trans: '3F/3R', curves: {},
+    src: { Specs: `${CAT47} p.22-3 (Wheel Dozers — Specifications) and p.22-8 (blade, SAE J1265)` },
+    note: 'No production chart is published for wheel dozers in Edition 47; use them where speed and mobility matter (clean-up at shovels, stockpiles). CAT: wheel dozer production falls about 4 % for each 0.01 of traction coefficient below 0.40.' },
+];
+export const DOZER_CLASSES = [{ id: 'dozer', name: 'Track-type dozers', group: 'dozer' }, { id: 'wheeldozer', name: 'Wheel dozers', group: 'dozer' }];
