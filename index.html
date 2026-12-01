@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=202612010321">
+  <link rel="stylesheet" href="css/styles.css?v=202612010343">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -56,7 +56,8 @@
       <input type="text" class="pb-name" data-bind="name" id="scn-name" placeholder="Scenario name (= file name)" aria-label="Scenario name, used as the file name" maxlength="80">
       <button class="btn ghost sm" id="btn-save" title="Download this scenario as a .json file named after it">Save</button>
       <label class="btn ghost sm file" title="Open a saved .json scenario">Open<input type="file" id="scenario-file" accept=".json"></label>
-      <button class="btn ghost sm" id="btn-print" title="One-page Letter report: production in BCM per day and shift, fleet, shift time, schedule. Choose Save as PDF in the print dialog">One-page report</button>
+      <button class="btn ghost sm" id="btn-print" title="Summary on one Letter page (portrait): BCM per day and shift, fleet, shift time, schedule. Choose Save as PDF in the print dialog">Summary (Letter)</button>
+      <button class="btn ghost sm" id="btn-print-tab" title="Detailed report on one Tabloid page (11 × 17 in, landscape): adds the month-by-month table, cumulative progress with the weather range, truck cycle breakdown, how many trucks, speed along the road, fuel and CO₂, graders, all inputs and checks">Detailed (Tabloid)</button>
     </div>
     <p class="pb-status" id="pb-status"></p>
   </div>
@@ -352,7 +353,7 @@
   Planning-level estimates only — calibrate against site time studies and dispatch data. Equipment names are trademarks of their owners; this tool is independent and not affiliated with any manufacturer.
 </footer>
 
-<script type="module" src="js/app.js?v=202612010321"></script>
+<script type="module" src="js/app.js?v=202612010343"></script>
 <div id="print-report" aria-hidden="true"></div>
 </body>
 </html>
