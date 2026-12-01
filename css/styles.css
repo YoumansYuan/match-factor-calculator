@@ -228,7 +228,10 @@ details.sub > summary { cursor: pointer; font-size: 12px; color: var(--ink-2); f
 /* Detailed report: Tabloid landscape, three columns */
 .pr-hero-t { grid-template-columns: 1.1fr 0.9fr 0.9fr 0.9fr 0.8fr 1.6fr; }
 .pr-tab .pr-hero-t .pr-tile b { font-size: 13pt; } .pr-tab .pr-hero-t .pr-tile.hero b { font-size: 20pt; } .pr-tab .pr-hero-t .pr-win b { font-size: 11pt; }
-.pr-3 { display: grid; grid-template-columns: 1.12fr 1fr 1fr; gap: 18px; align-items: start; }
+.pr-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 18px; align-items: start; }
+.pr-bot { display: grid; grid-template-columns: 2.3fr 1fr; gap: 18px; align-items: start; }
+.pr-kv2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-items: start; }
+.pr-tab .pr-t td.wrap { white-space: normal; } .pr-tab .pr-t { table-layout: auto; }
 .pr-3 > div { min-width: 0; }
 .pr-svg { width: 100%; height: auto; display: block; }
 .pr-svg text { font-family: inherit; }
@@ -242,11 +245,18 @@ details.sub > summary { cursor: pointer; font-size: 12px; color: var(--ink-2); f
 .pr-svg .u-p { fill: none; stroke: var(--acc); stroke-width: 1.8; } .pr-svg .u-o, .pr-svg .u-c { fill: none; stroke: #b9a77e; stroke-width: 1; stroke-dasharray: 3 2; }
 .pr-svg .u-p-t { fill: var(--acc); font-weight: 700; stroke: none; } .pr-svg .u-o-t, .pr-svg .u-c-t { fill: var(--mut); stroke: none; }
 .pr-svg .u-t { stroke: var(--ink); stroke-width: .7; stroke-dasharray: 1.5 1.5; }
-.pr-mt { font-size: 7.3pt; } .pr-mt th, .pr-mt td { padding: 1.4px 3px; } .pr-mt tfoot td { border-top: 1.2px solid var(--ink); border-bottom: 0; font-weight: 600; }
+.pr-mt th, .pr-mt td { padding: 1.6px 3px; } .pr-mt tfoot td { border-top: 1.2px solid var(--ink); border-bottom: 0; font-weight: 600; }
 .pr-sm4 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .pr-tile.sm b { font-size: 10.5pt; } .pr-tile.sm b i { font-style: normal; color: var(--mut); font-weight: 500; font-size: 9pt; }
 .pr-tab .pr-kv th { width: 64px; }
 .pr-tab .pr-g2 { grid-template-columns: 1fr; gap: 2px; }
+.pr-svg .l-k { font-size: 9.6px; fill: #333; } .pr-svg .l-k.b { font-weight: 700; fill: var(--ink); } .pr-svg .l-v { font-size: 9.6px; font-weight: 700; fill: var(--ink); } .pr-svg .l-p { font-size: 8.8px; fill: var(--mut); }
+.pr-tab .pr-svg .s-ax, .pr-tab .pr-svg .c-l { font-size: 8.6px; } .pr-tab .pr-svg .c-k { font-size: 9.4px; } .pr-tab .pr-svg .c-v { font-size: 9.6px; } .pr-tab .pr-svg .c-in { font-size: 8.4px; } .pr-tab .pr-svg .s-g { font-size: 8.4px; } .pr-tab .pr-svg .w-v { font-size: 7.6px; } .pr-tab .pr-svg .w-von { font-size: 8.8px; }
+.pr-tab .pr-months-svg .m-v { font-size: 8.4px; } .pr-tab .pr-months-svg .m-l { font-size: 8.4px; } .pr-tab .pr-months-svg .m-t { font-size: 7.6px; } .pr-tab .pr-months-svg.many .m-t, .pr-tab .pr-months-svg.many .m-l { font-size: 6.6px; } .pr-tab .pr-months-svg.many .m-v { font-size: 7.4px; }
+.pr-svg .g-bg { fill: #f3f1ec; } .pr-svg .g-tot { fill: #4a4f57; } .pr-svg .g-eff { fill: var(--good); } .pr-svg .g-loss { fill: var(--bad); opacity: .85; } .pr-svg .l-bar { fill: #9aa0a8; }
+.pr-svg .t-lo { fill: #9aa0a8; } .pr-svg .t-hi { fill: var(--acc); }
+.pr-tab .pr-t td small { color: var(--mut); font-size: 6.6pt; }
+.pr-tab .pr-hero-t .pr-tile b { font-size: 12pt; } .pr-tab .pr-hero-t .pr-tile.hero b { font-size: 18pt; }
 
 
 /* ---------- visual mode */

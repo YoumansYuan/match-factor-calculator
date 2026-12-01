@@ -1,9 +1,9 @@
 // Method & Sources page: content (with typeset formulas and numbered in-line citations) and its search.
 // Formulas are written in a small TeX subset (js/mathml.js) and rendered as native MathML.
 // Every number quoted here must match the engine; tables marked "live" are generated from js/data/equipment.js.
-import { mb, m, texText } from './mathml.js?v=202612010343';
-import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612010343';
-import { FROST } from './season.js?v=202612010343';
+import { mb, m, texText } from './mathml.js?v=202612010355';
+import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612010355';
+import { FROST } from './season.js?v=202612010355';
 
 const T = String.raw;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

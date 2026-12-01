@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612010343';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612010343';
-import { computeScenario, sweepTrucks, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612010343';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612010343';
-import { renderEquipment, renderMethod } from './docs.js?v=202612010343';
-import { initVisual, updateVisual } from './visual.js?v=202612010343';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612010343';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612010343';
-import { CLIMATE } from './data/equipment.js?v=202612010343';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612010355';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612010355';
+import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612010355';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612010355';
+import { renderEquipment, renderMethod } from './docs.js?v=202612010355';
+import { initVisual, updateVisual } from './visual.js?v=202612010355';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612010355';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612010355';
+import { CLIMATE } from './data/equipment.js?v=202612010355';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -862,7 +862,7 @@ function reportMonths(sr, md, avgBcm) {
       <text x="${(x + w / 2).toFixed(1)}" y="${H - padB + 27}" text-anchor="middle" class="m-t">${c.tot >= 1e5 ? `${fmt('vol', c.tot / 1000, 0)}k` : fmt('vol', c.tot, 0)} · ${c.d.toFixed(1)} d</text>`;
   }).join('');
   const ya = Y(avgBcm);
-  return `<svg viewBox="0 0 ${W} ${H}" class="pr-months-svg">${bars}<line x1="0" x2="${W}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}" class="m-avg"/></svg>
+  return `<svg viewBox="0 0 ${W} ${H}" class="pr-months-svg${cols.length > 10 ? ' many' : ''}">${bars}<line x1="0" x2="${W}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}" class="m-avg"/></svg>
     <p class="pr-note">${bcU()} per working day${byQ ? ' (quarter averages)' : ''}, all shifts and losses included (bar label) · under each bar: mean air temperature, then the period total ${bcU()} and its working days · dashed line = average ${fmt('vol', avgBcm, 0)} · lighter bars are below average · axis starts at ${fmt('vol', vmin, 0)}, not zero.</p>`;
 }
 // Finish window for the report: optimistic (slider −1) to cautious (+1) finish date, with the current slider position marked
@@ -901,15 +901,15 @@ const niceMax = v => { if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.l
 // Truck cycle as stacked bars (minutes), one bar per truck type
 function reportCycleBars(r) {
   const parts = [['Spot', t => t.spotS, '#8c9099'], ['Load', t => t.loadTimeS, '#c99a2e'], ['Haul loaded', t => t.haul.t, '#b8483f'], ['Dump', t => t.dumpS, '#6b6b6b'], ['Return empty', t => t.ret.t, '#3d6f9e']];
-  const W = 500, L = 96, R = 34, rowH = 17, maxC = Math.max(...r.trucks.map(t => t.ct)) || 1, H = r.trucks.length * rowH + 16;
+  const W = 500, L = 130, R = 40, rowH = 21, maxC = Math.max(...r.trucks.map(t => t.ct)) || 1, H = r.trucks.length * rowH + 18;
   const X = s => L + s / maxC * (W - L - R);
   const rows = r.trucks.map((t, i) => {
     let acc = 0; const y = 2 + i * rowH;
     const segs = parts.map(([, f, col]) => { const v = f(t), x0 = X(acc); acc += v; const w = X(acc) - x0;
-      return `<rect x="${x0.toFixed(1)}" y="${y}" width="${Math.max(0.5, w).toFixed(1)}" height="11" fill="${col}"/>${w > 20 ? `<text x="${(x0 + w / 2).toFixed(1)}" y="${y + 8.2}" text-anchor="middle" class="c-in">${min(v)}</text>` : ''}`; }).join('');
-    return `<text x="0" y="${y + 8.4}" class="c-k">${esc(t.truck.name)} ×${t.n}</text>${segs}<text x="${W}" y="${y + 8.4}" text-anchor="end" class="c-v">${min(t.ct)}</text>`;
+      return `<rect x="${x0.toFixed(1)}" y="${y}" width="${Math.max(0.5, w).toFixed(1)}" height="14" fill="${col}"/>${w > 26 ? `<text x="${(x0 + w / 2).toFixed(1)}" y="${y + 10.5}" text-anchor="middle" class="c-in">${min(v)}</text>` : ''}`; }).join('');
+    return `<text x="0" y="${y + 10.5}" class="c-k">${esc(t.truck.name)} ×${t.n}</text>${segs}<text x="${W}" y="${y + 10.5}" text-anchor="end" class="c-v">${min(t.ct)}</text>`;
   }).join('');
-  let lx = L; const leg = parts.map(([k, , col]) => { const s = `<rect x="${lx}" y="${H - 8}" width="7" height="7" fill="${col}"/><text x="${lx + 10}" y="${H - 2}" class="c-l">${k}</text>`; lx += 14 + k.length * 4.2; return s; }).join('');
+  let lx = L; const leg = parts.map(([k, , col]) => { const s = `<rect x="${lx}" y="${H - 9}" width="8" height="8" fill="${col}"/><text x="${lx + 11}" y="${H - 2}" class="c-l">${k}</text>`; lx += 16 + k.length * 5; return s; }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" class="pr-svg">${rows}<text x="${W}" y="${H - 2}" text-anchor="end" class="c-l">cycle, min</text>${leg}</svg>`;
 }
 // Haul road: elevation (shaded, right scale) with loaded and empty speed of the first truck type along the road
@@ -961,7 +961,7 @@ function reportCum(md, tgt) {
   const sets = [[seasonRangeRes && seasonRangeRes[0], 'optimistic', 'u-o'], [seasonResult, 'this plan', 'u-p'], [seasonRangeRes && seasonRangeRes[1], 'cautious', 'u-c']]
     .map(([sr, lab, cls]) => { const s = sr && schedRows(sr); return s ? { lab, cls, pts: [{ t: Date.parse(s.rows[0].from), v: 0 }, ...s.rows.map(x => ({ t: Date.parse(x.to) + 864e5, v: x.cum / md.bank }))] } : null; }).filter(Boolean);
   if (!sets.length) return '';
-  const W = 500, H = 140, pl = 34, pr = 84, pt = 8, pb = 18, t0 = Math.min(...sets.map(s => s.pts[0].t)), t1 = Math.max(...sets.map(s => s.pts.at(-1).t));
+  const W = 600, H = 130, pl = 40, pr = 110, pt = 8, pb = 20, t0 = Math.min(...sets.map(s => s.pts[0].t)), t1 = Math.max(...sets.map(s => s.pts.at(-1).t));
   const target = tgt && tgt.ok ? tgt.tonnes / md.bank : 0, vmax = niceMax(Math.max(target, ...sets.map(s => s.pts.at(-1).v)) * 1.04);
   const X = t => pl + (t - t0) / (t1 - t0 || 1) * (W - pl - pr), Y = v => pt + (1 - v / vmax) * (H - pt - pb);
   const months = []; for (let d = new Date(t0); d.getTime() <= t1; d.setUTCMonth(d.getUTCMonth() + 1, 1)) months.push(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
@@ -977,86 +977,164 @@ function reportCum(md, tgt) {
     <line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" class="s-base"/>${lines}</svg>
     <p class="pr-note">Cumulative ${bcU()} with the weather slider at optimistic (P10 weather), this plan and cautious (P90). Lines stop at the target or the schedule end.</p>`;
 }
-// Month-by-month table (quarters when long)
+// Month-by-month table (quarters when long): weather days, frozen face, rates per working day, totals, fuel
 function reportMonthTable(md) {
   const s = schedRows(); if (!s) return '';
-  let rows = s.rows.map(x => ({ lab: x.label, wd: x.wd, temp: x.temp, snow: (x.mix.heavy || 0) + (x.mix.light || 0), fog: x.mix.fog || 0, brk: x.mix.thaw || 0, frost: x.frostM, t: x.t, cum: x.cum, n: 1 }));
+  const lPerT = result && result.fuel ? result.fuel.lPerT : 0;
+  let rows = s.rows.map(x => ({ lab: x.label, wd: x.wd, temp: x.temp, snow: (x.mix.heavy || 0) + (x.mix.light || 0), fog: x.mix.fog || 0, brk: x.mix.thaw || 0, fz: x.frozenShare || 0, t: x.t, cum: x.cum, n: 1 }));
   if (rows.length > 24) {
     const q = []; s.rows.forEach((x, i) => { const k = `Q${Math.floor(MON.indexOf(x.mon) / 3) + 1} ${x.label.slice(-4)}`; let o = q.at(-1);
-      if (!o || o.lab !== k) q.push(o = { lab: k, wd: 0, temp: 0, snow: 0, fog: 0, brk: 0, frost: 0, t: 0, cum: 0, n: 0 });
-      const r = rows[i]; o.wd += r.wd; o.temp += r.temp; o.snow += r.snow; o.fog += r.fog; o.brk += r.brk; o.frost = Math.max(o.frost, r.frost); o.t += r.t; o.cum = r.cum; o.n++; });
+      if (!o || o.lab !== k) q.push(o = { lab: k, wd: 0, temp: 0, snow: 0, fog: 0, brk: 0, fz: 0, t: 0, cum: 0, n: 0 });
+      const r = rows[i]; o.wd += r.wd; o.temp += r.temp; o.snow += r.snow; o.fog += r.fog; o.brk += r.brk; o.fz = Math.max(o.fz, r.fz); o.t += r.t; o.cum = r.cum; o.n++; });
     rows = q.map(o => ({ ...o, temp: o.temp / o.n }));
   }
-  const hasFrost = rows.some(x => x.frost > 0.005), d0 = v => (v < 0.05 ? '–' : v < 10 ? v.toFixed(1) : v.toFixed(0));
-  const body = rows.map(x => `<tr><td>${esc(x.lab)}</td><td>${x.wd.toFixed(1)}</td><td>${fmt('temp', x.temp, 0)}</td><td>${d0(x.snow)}</td><td>${d0(x.fog)}</td><td>${d0(x.brk)}</td>${hasFrost ? `<td>${x.frost > 0.005 ? fmt('len', x.frost, 1) : '–'}</td>` : ''}
-    <td><b>${x.wd > 0 ? fmt('vol', x.t / x.wd / md.bank, 0) : '–'}</b></td><td>${fmt('vol', x.t / md.bank, 0)}</td><td>${fmt('vol', x.cum / md.bank, 0)}</td>${s.target ? `<td>${(x.cum / s.target * 100).toFixed(0)}</td>` : ''}</tr>`).join('');
-  return `<table class="pr-t pr-mt"><thead><tr><th>${rows.length < s.rows.length ? 'Quarter' : 'Month'}</th><th>Work d</th><th>${unit('temp')}</th><th>Snow d</th><th>Fog d</th><th>Break-up d</th>${hasFrost ? `<th>Frost ${unit('len')}</th>` : ''}<th>${bcU()}/day</th><th>Period ${bcU()}</th><th>Cumulative</th>${s.target ? '<th>% target</th>' : ''}</tr></thead>
-    <tbody>${body}</tbody><tfoot><tr><td>Total</td><td>${s.wd.toFixed(0)}</td><td></td><td></td><td></td><td></td>${hasFrost ? '<td></td>' : ''}<td><b>${fmt('vol', s.avg / md.bank, 0)}</b></td><td>${fmt('vol', s.tot / md.bank, 0)}</td><td></td>${s.target ? `<td>${(s.tot / s.target * 100).toFixed(0)}</td>` : ''}</tr></tfoot></table>
-    <p class="pr-note">Days are weather days assumed in each period (snow = heavy + light snowfall). ${hasFrost ? 'Frost = frozen thickness at the dig face. ' : ''}${bcU()}/day per working day, all shifts and losses included.</p>`;
+  const hasFz = rows.some(x => x.fz > 0.005), d0 = v => (v < 0.05 ? '–' : v < 10 ? v.toFixed(1) : v.toFixed(0)), pd = (x, dens) => (x.wd > 0 ? fmt('vol', x.t / x.wd / dens, 0) : '–');
+  const fu = v => fmt('fuel', v / 1000, v >= 1e5 ? 0 : 1);
+  const body = rows.map(x => `<tr><td>${esc(x.lab)}</td><td>${x.wd.toFixed(1)}</td><td>${fmt('temp', x.temp, 0)}</td><td>${d0(x.snow)}</td><td>${d0(x.fog)}</td><td>${d0(x.brk)}</td>${hasFz ? `<td>${x.fz > 0.005 ? (x.fz * 100).toFixed(0) : '–'}</td>` : ''}
+    <td><b>${pd(x, md.bank)}</b></td><td>${pd(x, md.loose)}</td><td>${x.wd > 0 ? fmt('mass', x.t / x.wd, 0) : '–'}</td><td>${fmt('vol', x.t / md.bank, 0)}</td><td>${fmt('vol', x.cum / md.bank, 0)}</td>${s.target ? `<td>${(x.cum / s.target * 100).toFixed(0)}</td>` : ''}<td>${fu(x.t * lPerT)}</td></tr>`).join('');
+  const tot = { wd: s.wd, t: s.tot };
+  return `<table class="pr-t pr-mt"><thead><tr><th>${rows.length < s.rows.length ? 'Quarter' : 'Month'}</th><th>Work d</th><th>${unit('temp')}</th><th>Snow d</th><th>Fog d</th><th>Break-up d</th>${hasFz ? '<th>Face frozen %</th>' : ''}<th>${bcU()}/day</th><th>${lcU()}/day</th><th>${unit('mass')}/day</th><th>Period ${bcU()}</th><th>Cumulative</th>${s.target ? '<th>% target</th>' : ''}<th>Fuel k${unit('fuel')}</th></tr></thead>
+    <tbody>${body}</tbody><tfoot><tr><td>Total</td><td>${s.wd.toFixed(0)}</td><td></td><td></td><td></td><td></td>${hasFz ? '<td></td>' : ''}<td><b>${fmt('vol', s.avg / md.bank, 0)}</b></td><td>${fmt('vol', s.avg / md.loose, 0)}</td><td>${fmt('mass', s.avg, 0)}</td><td>${fmt('vol', tot.t / md.bank, 0)}</td><td></td>${s.target ? `<td>${(tot.t / s.target * 100).toFixed(0)}</td>` : ''}<td>${fu(tot.t * lPerT)}</td></tr></tfoot></table>
+    <p class="pr-note">Weather days assumed in each period (snow = heavy + light snowfall). ${hasFz ? 'Face frozen = share of the first excavator\'s face in frozen ground. ' : ''}Rates per working day, all shifts and losses included. Fuel = trucks + loaders at the reference-day rate per tonne.</p>`;
+}
+// From fleet capacity to actual output, one loss at a time (reference day, per operating hour)
+function reportLosses(r, md) {
+  const o = lastOps; if (!o || !r.lt) return '';
+  const pRef = r.prodRef || r.prod, one = x => ({ ...x, A: 1 });
+  const step = (tr, ld, x) => production(tr, ld, r.lt, { ...o, ...x }).tph;
+  const off = { bunching: 1, truckUtil: 1, utilization: 1, jobEff: 1, condFactor: 1 };
+  const v = [
+    ['All machines up, no delays', step(r.trucks.map(one), r.loaders.map(one), { ...off, binomialAvail: false }), 'fleet capacity: the slower of trucks and loaders'],
+    ['Mechanical availability', step(r.trucks, r.loaders, off), 'each machine at its availability; breakdowns that do not line up (binomial)'],
+    ['Bunching and truck fuelling', step(r.trucks, r.loaders, { ...off, bunching: o.bunching, truckUtil: o.truckUtil }), ''],
+    ['Standby (face, blasting, relocation)', step(r.trucks, r.loaders, { ...off, bunching: o.bunching, truckUtil: o.truckUtil, utilization: o.utilization }), ''],
+    ['Small delays (job efficiency)', step(r.trucks, r.loaders, { ...off, bunching: o.bunching, truckUtil: o.truckUtil, utilization: o.utilization, jobEff: o.jobEff }), `${o.jobEffMin ?? state.ops.jobEffMin} min/h`],
+    ['Weather, dust, darkness', pRef.tph, 'reference day'],
+  ];
+  if (r.season) v.push(['Season average (all weather days)', r.prod.tph, 'schedule average per operating hour']);
+  const top = v[0][1] || 1, W = 500, L = 182, R = 86, rowH = 18, H = v.length * rowH + 2;
+  const X = x => L + x / top * (W - L - R);
+  const rows = v.map(([k, t, note], i) => {
+    const y = 1 + i * rowH, prev = i ? v[i - 1][1] : t, loss = prev > 0 ? (t / prev - 1) * 100 : 0, last = i === v.length - 1;
+    return `<text x="0" y="${y + 11.5}" class="l-k${i === 0 || last ? ' b' : ''}">${k}</text><rect x="${L}" y="${y + 3}" width="${(W - L - R)}" height="11" class="g-bg"/>
+      <rect x="${L}" y="${y + 3}" width="${Math.max(0.5, X(t) - L).toFixed(1)}" height="11" rx="1.5" class="${i === 0 ? 'g-tot' : last ? 'g-eff' : 'l-bar'}"/>
+      ${i ? `<rect x="${X(t).toFixed(1)}" y="${y + 3}" width="${Math.max(0, X(prev) - X(t)).toFixed(1)}" height="11" class="g-loss"/>` : ''}
+      <text x="${W - R + 4}" y="${y + 11.5}" class="l-v">${fmt('vol', t / md.bank, 0)}</text><text x="${W}" y="${y + 11.5}" text-anchor="end" class="l-p">${i ? `${loss >= 0 ? '+' : '−'}${Math.abs(loss).toFixed(1)} %` : ''}</text>`;
+  }).join('');
+  const opH = lastCond ? lastCond.operatingH * lastCond.nShifts : 0;
+  return `<svg viewBox="0 0 ${W} ${H}" class="pr-svg pr-loss">${rows}</svg>
+    <p class="pr-note">${bcU()} per operating hour (shift minus meetings). Overall ${(v.at(-1)[1] / top * 100).toFixed(0)} % of fleet capacity. × ${fmtH(opH)} operating per day = ${fmt('vol', r.prod.dayT / md.bank, 0)} ${bcU()}/day. Bottleneck: ${esc(r.prod.bottleneck)} (loaders ${(r.prod.loaderEff * 100).toFixed(0)} % busy, trucks ${(r.prod.truckEff * 100).toFixed(0)} %).</p>`;
+}
+// One row per weather day type in the schedule: days, then cycle / MF / output on such a day (in its most typical month)
+function reportDayTypes(md) {
+  const sr = seasonResult; if (!sr || !sr.rows.length || !result) return '';
+  const acc = {}; let tot = 0;
+  sr.rows.forEach(r => r.types.forEach(t => { const w = (t.share || 0) * r.workDays; if (!(w > 0)) return; tot += w;
+    const a = acc[t.key] || (acc[t.key] = { t, w: 0, best: -1, row: r }); a.w += w; if (w > a.best) { a.best = w; a.row = r; a.t = t; } }));
+  const order = ['dry', 'packed', 'light', 'heavy', 'rain', 'fog', 'thaw'];
+  const list = Object.values(acc).sort((a, b) => order.indexOf(a.t.key) - order.indexOf(b.t.key));
+  const rows = list.map(a => {
+    const r = a.row, site = { ...state.site, skyId: a.t.skyId, surfaceId: a.t.surfaceId, tempC: +r.tempC.toFixed(1), date: `${r.y}-${String(r.m + 1).padStart(2, '0')}-15`, frostDepthM: r.frost ? r.frost.digM : 0 };
+    let res = null, inp = null; try { inp = toEngineInput(site); res = computeScenario(inp); } catch (e) { return ''; }
+    const stop = a.t.key === 'fog' ? Math.min(1, (+state.season.fogStopH || 0) / inp.cond.schedH) : 0;
+    const day = res.prod.dayT * inp.cond.condFactor * (1 - stop), T = res.trucks[0];
+    return { a, r, res, day, T, sp: T ? `${fmt('speed', res.totalHaulM / T.haul.t * 3.6, 0)} / ${fmt('speed', res.totalHaulM / T.ret.t * 3.6, 0)}` : '' };
+  }).filter(Boolean);
+  const best = Math.max(...rows.map(x => x.day)) || 1;
+  const body = rows.map(x => `<tr><td class="nw">${esc(x.a.t.label.replace(' (storm ≥ 5 cm)', '').replace(' (road thawing)', ''))}</td><td>${x.a.w.toFixed(0)}</td><td>${(x.a.w / tot * 100).toFixed(0)}</td><td>${MON[x.r.m]}</td>
+    <td>${x.T ? min(x.T.ct) : '–'}</td><td>${x.sp}</td><td>${x.res.mf.toFixed(2)}</td><td><b>${fmt('vol', x.day / md.bank, 0)}</b></td><td>${((x.day / best - 1) * 100).toFixed(0)}</td></tr>`).join('');
+  return `<table class="pr-t"><thead><tr><th>Day type</th><th>Work d</th><th>% days</th><th>Month</th><th>Cycle min</th><th>Speed L / E</th><th>MF</th><th>${bcU()}/day</th><th>% vs best</th></tr></thead><tbody>${body}</tbody></table>
+    <p class="pr-note">Working days of each type over the schedule; cycle, speed (${unit('speed')}, ${esc(result.trucks[0]?.truck.name || '')}), MF and output for one such day in its most typical month. Fog days also lose ${+state.season.fogStopH || 0} h.</p>`;
+}
+// What moves the answer: each input ±10 % on the reference day, change in output
+function reportSensitivity(md) {
+  const r = result; if (!r || !r.season) { /* single day: still fine */ }
+  const ref = r && r.season ? r.season.ref.site : state.site, saved = state;
+  const run = mut => { state = clone(saved); try { mut(state); gPlan = null; const inp = toEngineInput(ref); const x = computeScenario(inp); return x.prod.tph * inp.cond.condFactor; } catch (e) { return NaN; } finally { state = saved; gPlan = null; } };
+  const base = run(() => {}); if (!(base > 0)) return '';
+  const A = { l: r.loaders.map(l => l.A), t: r.trucks.map(t => t.A) };
+  const items = [
+    ['Bucket fill factor', f => s => { s.material.fill = +s.material.fill * f; }],
+    ['Haul distance (same grades)', f => s => { const p = s.profile.points, x0 = p[0][0], z0 = p[0][1]; s.profile.points = p.map(([x, z, ...rest]) => [x0 + (x - x0) * f, z0 + (z - z0) * f, ...rest]); }],
+    ['Site speed limit', f => s => { s.site.speedLimitKmh = +s.site.speedLimitKmh * f; }],
+    ['Job efficiency (min/h)', f => s => { s.ops.jobEffMin = Math.min(60, +s.ops.jobEffMin * f); }],
+    ['Availability (all machines)', f => s => { s.loaders.filter(l => +l.count > 0).forEach((l, j) => { l.availabilityPct = Math.min(100, A.l[j] * 100 * f); }); s.trucks.filter(t => +t.count > 0).forEach((t, j) => { t.availabilityPct = Math.min(100, A.t[j] * 100 * f); }); }],
+    ['Spot + dump time', f => s => { s.trucks.forEach((t, j) => { const T = r.trucks.find(x => x.tIn && x.tIn.modelId === t.modelId) || r.trucks[j]; if (!T) return; t.spotMin = T.spotS / 60 * f; t.dumpMin = T.dumpS / 60 * f; }); }],
+  ];
+  if (!state.profile.points || state.profile.points.length < 2) items.splice(1, 1);
+  const res = items.map(([k, mk]) => ({ k, lo: run(mk(0.9)) / base - 1, hi: run(mk(1.1)) / base - 1 })).filter(x => isFinite(x.lo) && isFinite(x.hi))
+    .sort((a, b) => Math.max(Math.abs(b.lo), Math.abs(b.hi)) - Math.max(Math.abs(a.lo), Math.abs(a.hi)));
+  gPlan = graderPlan();  // the runs above cleared the cached grader plan
+  const m = Math.max(0.02, ...res.flatMap(x => [Math.abs(x.lo), Math.abs(x.hi)])), W = 500, L = 172, rowH = 18, H = res.length * rowH + 16, mid = L + (W - L) / 2, half = (W - L) / 2 - 48;
+  const X = d => mid + d / m * half, pc = d => `${d >= 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(1)} %`;
+  const bars = res.map((x, i) => { const y = 14 + i * rowH;
+    const bar = (d, cls, dy) => { const x0 = Math.min(X(0), X(d)), w = Math.abs(X(d) - X(0)); return `<rect x="${x0.toFixed(1)}" y="${y + dy}" width="${Math.max(0.5, w).toFixed(1)}" height="6.5" rx="1" class="${cls}"/>`; };
+    const lab = (d, txt) => `<text x="${(d >= 0 ? X(d) + 3 : X(d) - 3).toFixed(1)}" y="${y + 11.5}" text-anchor="${d >= 0 ? 'start' : 'end'}" class="l-p">${txt}</text>`;
+    const same = Math.sign(x.lo) === Math.sign(x.hi) || Math.abs(x.lo) < 5e-4 || Math.abs(x.hi) < 5e-4;
+    const far = Math.abs(x.lo) > Math.abs(x.hi) ? x.lo : x.hi;
+    return `<text x="0" y="${y + 11.5}" class="l-k">${esc(x.k)}</text>${bar(x.lo, 't-lo', 2.5)}${bar(x.hi, 't-hi', 9.5)}${same ? lab(far, `${pc(x.lo)} / ${pc(x.hi)}`) : lab(x.lo, pc(x.lo)) + lab(x.hi, pc(x.hi))}`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="pr-svg pr-loss"><rect x="${L}" y="3" width="8" height="6.5" class="t-lo"/><text x="${L + 11}" y="10" class="s-ax">input −10 %</text><rect x="${L + 80}" y="3" width="8" height="6.5" class="t-hi"/><text x="${L + 91}" y="10" class="s-ax">input +10 %</text>
+    <line x1="${mid}" x2="${mid}" y1="13" y2="${H}" class="s-base"/>${bars}</svg>
+    <p class="pr-note">Change in ${bcU()} per day when one input moves 10 % (reference day, everything else fixed); labels read −10 % / +10 %. Biggest lever on top. Passes are whole numbers, so bucket fill can step the wrong way. Availability is capped at 100 %, job efficiency at 60 min/h.</p>`;
 }
 function detailedReport(c) {
-  const { r, p, md, tgt, wf, st, o, verdict, N, nL, rise, fall, mat, kv, bcmDay, bcmShift, nSh, dates, loaderCards, truckCards, tile } = c;
-  const sr = seasonResult, f = r.fuel, fuelDay = f.lPerT * p.dayT, s = st.site, g = gPlan;
-  const pairT = r.trucks.length && r.loaders.length ? `<table class="pr-t"><thead><tr><th>Truck ↓ · loader →</th>${r.loaders.map(l => `<th>${esc(l.model.name)}</th>`).join('')}</tr></thead><tbody>${r.trucks.map(t => `<tr><td class="nw">${esc(t.truck.name)}</td>${t.pairs.map(q => `<td>${(+q.n).toFixed(o.passRule === 'exact' ? 1 : 0)} passes · ${fmtU('mass', q.loadT, 0)} · ${min(q.loadTimeS)} min${q.overloadPct > 0.5 ? ` · <b>+${q.overloadPct.toFixed(0)} %</b>` : ''}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <p class="pr-note">Per pair: passes · carried load · loading time; a bold + % is load above the truck's rated payload.</p>` : '';
-  const cycNote = r.trucks.map(t => `${esc(t.truck.name)} ${fmt('speed', r.totalHaulM / t.haul.t * 3.6, 0)} / ${fmt('speed', r.totalHaulM / t.ret.t * 3.6, 0)}`).join(' · ');
-  const sm = (k, v, sub) => `<div class="pr-tile sm"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const standby = o.standby || {};
-  const inputs = kv([
-    ['Material', `${esc(mat?.name || '')} · ${fmt('dens', md.bank, 2)} ${unit('dens')} in situ · swell ${(+st.material.swellPct || 0).toFixed(0)} % · ${fmt('dens', md.loose, 2)} loose · bucket fill ${((+st.material.fill || 0) * (st.material.fill > 1.5 ? 1 : 100)).toFixed(0)} %${st.material.frostOn && +st.material.moisturePct > 0 ? ` · frost on, ${+st.material.moisturePct} % moisture` : ''}`],
-    ['Target', tgt.ok ? `${fmt('vol', tgt.V, 0)} ${volU(tgt.basis)} · ${tgt.totalLoads.toLocaleString('en-US')} loads` : 'not set'],
+  const { r, p, md, tgt, st, o, verdict, N, nL, rise, fall, mat, kv, bcmDay, bcmShift, nSh, dates, tile } = c;
+  const sr = seasonResult, f = r.fuel, s = st.site, g = gPlan, pr = (+o.passRule === 0 || o.passRule === 'exact') ? 1 : 0;
+  const sn = n => n.replace(/^(CAT|John Deere|Komatsu|Volvo|P&H)\s+/i, '');
+  const pairRows = r.trucks.flatMap(t => t.pairs.map((q, j) => { const l = r.loaders[j], sf = setupFactor(l);
+    return `<tr><td class="wrap">${esc(sn(l.model.name))} → ${esc(sn(t.truck.name))}</td><td>${fmt('vol', q.bucketM3, 1)} <small>${Math.round((q.ff || 0) * 100)} %</small></td><td>${fmt('mass', q.bucketT, 1)}</td>
+      <td>${(+q.nW).toFixed(1)} / ${(+q.nV).toFixed(1)}</td><td><b>${(+q.n).toFixed(pr)}</b> <small>${q.governs === 'weight' ? 'wt' : q.governs === 'volume' ? 'vol' : esc(q.governs || '')}</small></td><td>${fmt('mass', q.loadT, 1)}${q.overloadPct > 0.5 ? ` <b>+${q.overloadPct.toFixed(0)}%</b>` : ''}</td>
+      <td>${swingOf(l)}° · ${sf.factor.toFixed(2)}</td><td>${q.frost && q.frost.share > 0.005 ? `${(q.frost.share * 100).toFixed(0)} %` : '–'}</td><td>${q.tc.toFixed(1)}</td><td><b>${min(q.loadTimeS)}</b></td></tr>`; })).join('');
+  const truckRows = r.trucks.map(t => { const q = t.pairs[0] || {};
+    return `<tr><td class="nw">${esc(t.truck.name)}</td><td>${t.n}</td><td>${(t.A * 100).toFixed(0)}</td><td>${fmt('mass', q.ratedT || 0, 1)}</td><td>${fmt('mass', t.loadT, 1)}</td><td>${q.volFillPct ? q.volFillPct.toFixed(0) : '–'}</td>
+      <td>${fmt('mass', t.gmwLoaded / 1000, 0)}</td><td>${min(t.spotS)}</td><td>${min(t.dumpS)}</td><td><b>${min(t.ct)}</b></td><td>${fmt('fuel', t.fuelL / t.ct * 3600, 0)}</td></tr>`; }).join('');
+  const inRows = [
+    ['Material', `${esc(mat?.name || '')} · ${fmt('dens', md.bank, 2)} ${unit('dens')} in situ · swell ${(+st.material.swellPct || 0).toFixed(0)} % · ${fmt('dens', md.loose, 2)} loose · fill ${Math.round((+st.material.fill || 0) * 100)} %${st.material.frostOn && +st.material.moisturePct > 0 ? ` · frost on, ${+st.material.moisturePct} % moisture` : ''}`],
     ['Dates', `${esc(s.date || todayISO())} → ${esc(st.season.end || 'target')} · weather ${esc(levelLabel(st.season.level).toLowerCase())} · fog stop ${+st.season.fogStopH || 0} h`],
     ['Shifts', `${shiftSummary()} · meetings ${o.nonProdMin} min · job eff. ${o.jobEffMin} min/h · ${o.daysPerYear} d/yr`],
-    ['Standby', `face ${standby.faceMin} · blast ${standby.blastMin} · relocation ${standby.relocMin} · fuelling ${standby.fuelMin} min per shift`],
-    ['Method', `passes: ${o.passRule === 'third' ? 'add last pass if ≥ ⅓ bucket' : esc(o.passRule)} · travel: ${o.travelModel === 'sim' ? 'rimpull simulation' : 'steady speed'} · bunching ${o.bunching} · binomial availability ${o.binomialAvail === false ? 'off' : 'on'}`],
-    ['Limits', `site ${fmtU('speed', s.speedLimitKmh, 0)} · downhill ${fmtU('speed', s.downhillLimitKmh, 0)} below ${s.downhillGradePct} %`],
-  ]);
+    ['Standby', `face ${o.standby.faceMin} · blast ${o.standby.blastMin} · relocation ${o.standby.relocMin} · fuelling ${o.standby.fuelMin} min per shift`],
+    ['Method', `passes: ${o.passRule === 'third' ? 'last pass if ≥ ⅓ bucket' : esc(o.passRule)} · travel: ${o.travelModel === 'sim' ? 'rimpull simulation' : 'steady speed'} · bunching ${o.bunching} · binomial availability ${o.binomialAvail === false ? 'off' : 'on'}`],
+  ];
+  const inputs = `<table class="pr-kv">${kv(inRows.slice(0, 3))}</table><table class="pr-kv">${kv(inRows.slice(3))}</table>`;
   const roadKv = kv([
     ['Profile', `${fmtU('len', r.totalHaulM, 0)} · climb ${fmt('len', rise, 0)} / descent ${fmt('len', fall, 0)} ${unit('len')} loaded · max ${Math.max(...r.segs.map(x => x.grade)).toFixed(1)} % / ${Math.min(...r.segs.map(x => x.grade)).toFixed(1)} %`],
-    ['Road', `${esc(byId(ROADS, s.roadId)?.name.split(',')[0] || '')} · RR ${r.road.rr.toFixed(1)} % · μ ${r.road.mu.toFixed(2)} (reference day)`],
-  ]);
-  const graderKv = kv([
-    ['Program', esc(byId(GRADING, s.gradingId)?.name || '')],
-    g && g.interval ? ['Graders', `${g.count} × ${esc(g.gm.name)}${g.countSet ? '' : ' (recommended)'} · need ${g.need.toFixed(1)} · avail. ${Math.round(g.gAvail * 100)} %${g.coverage < 0.995 ? ` · covers ${Math.round(g.coverage * 100)} % of the step up` : ''}`] : null,
-    g && g.interval ? ['Blading', `${g.passes} passes over ${fmt('len', g.widthM, 0)} ${unit('len')} · ${fmtU('len', g.roadKm * 1000, 0)} of road · every ${fmtH(g.interval)}`] : null,
-    ['Also', `${s.crushedRock ? 'crushed rock on snow/ice' : 'no crushed rock'} · ${s.waterTruck ? 'water truck' : 'no water truck'}`],
+    ['Road', `${esc(byId(ROADS, s.roadId)?.name.split(',')[0] || '')} · RR ${r.road.rr.toFixed(1)} % · μ ${r.road.mu.toFixed(2)} (reference day) · limit ${fmtU('speed', s.speedLimitKmh, 0)}, downhill ${fmtU('speed', s.downhillLimitKmh, 0)}`],
+    ['Graders', `${esc(byId(GRADING, s.gradingId)?.name || '')}${g && g.interval ? ` · ${g.count} × ${esc(g.gm.name)}${g.countSet ? '' : ' (recommended)'} · every ${fmtH(g.interval)}${g.coverage < 0.995 ? ` · covers ${Math.round(g.coverage * 100)} % of the step up` : ''}` : ''} · ${s.crushedRock ? 'crushed rock' : 'no crushed rock'} · ${s.waterTruck ? 'water truck' : 'no water truck'}`],
   ]);
   return `<header class="pr-head"><div><small>Match Factor Calculator · detailed production scenario</small><h1>${esc(scenarioName())}</h1>
       <p>${esc(mat?.name || '')} · ${esc(dates)} · ${fmtU('len', r.totalHaulM, 0)} one-way haul · ${shiftSummary()} · ${nL} loader${nL > 1 ? 's' : ''} · ${N} trucks</p></div>
       <div class="pr-mf"><span>Match factor</span><b>${r.mf.toFixed(2)}</b><small>${esc(verdict)}</small></div></header>
     <section class="pr-hero pr-hero-t">
       ${tile(`${bcU()} per day`, fmt('vol', bcmDay, 0), r.season ? 'season average per working day' : 'per working day', 'hero')}
-      ${tile(`${bcU()} per shift`, fmt('vol', bcmShift, 0), `${nSh} shift${nSh > 1 ? 's' : ''}/day · ${fmt('vol', p.tph / md.bank, 0)} ${bcU()}/operating h`)}
-      ${tile(`${lcU()} per day`, fmt('vol', p.dayT / md.loose, 0), `at the dump · swell ${(+st.material.swellPct || 0).toFixed(0)} %`)}
-      ${tile('Tonnes per day', fmt('mass', p.dayT, 0), `${fmtU('rate', p.tph, 0)} · ${fmt('mass', p.yearT / 1e6, 2)} M ${unit('mass')}/yr`)}
+      ${tile(`${bcU()} per shift`, fmt('vol', bcmShift, 0), `${nSh} shift${nSh > 1 ? 's' : ''}/day`)}
+      ${tile(`${lcU()} / tonnes per day`, `${fmt('vol', p.dayT / md.loose, 0)} · ${fmt('mass', p.dayT, 0)}`, `swell ${(+st.material.swellPct || 0).toFixed(0)} %`)}
+      ${tile('Fuel · CO₂ per day', `${fmt('fuel', f.lPerT * p.dayT, 0)} ${unit('fuel')} · ${fmt('mass', f.co2KgPerT * p.dayT / 1000, 1)} ${unit('mass')}`, `${fmt('fuel', f.lPerT * md.bank, 2)} ${unit('fuel')}/${bcU()}`)}
       ${tgt.ok ? tile('Target', `${fmt('vol', tgt.V, 0)} ${volU(tgt.basis)}`, `${tgt.totalLoads.toLocaleString('en-US')} truck loads`) : tile('Per year', `${fmt('vol', p.yearT / md.bank / 1e6, 2)} M ${bcU()}`, `${o.daysPerYear} working days`)}
       ${tgt.ok ? finishWindow(tgt) : ''}
     </section>
     <div class="pr-3">
       <div>
         ${sr && sr.rows.length ? `<section><h2>Production schedule — ${bcU()} per working day</h2>${reportMonths(sr, md, bcmDay)}</section>
-        <section><h2>Cumulative progress and weather range</h2>${reportCum(md, tgt)}</section>
-        <section><h2>Month by month</h2>${reportMonthTable(md)}</section>` : ''}
+        <section><h2>Month by month</h2>${reportMonthTable(md)}</section>
+        <section><h2>Cumulative progress and weather range</h2>${reportCum(md, tgt)}</section>` : ''}
       </div>
       <div>
-        <section><h2>Loading units</h2>${loaderCards}</section>
-        <section><h2>Trucks</h2>${truckCards}${pairT}</section>
-        <section><h2>Truck cycle (min)</h2>${reportCycleBars(r)}<p class="pr-note">Average speed loaded / empty (${unit('speed')}): ${cycNote}. Cycle for ${r.season ? `the most common day: ${esc(r.season.ref.label.toLowerCase())} (${esc(r.season.ref.month)})` : 'the checked day'}.</p></section>
+        <section><h2>From fleet capacity to actual output</h2>${reportLosses(r, md)}</section>
+        <section><h2>Loading — each excavator and truck pair</h2><table class="pr-t"><thead><tr><th>Excavator → truck</th><th>Bucket ${unit('vol')} · fill</th><th>${unit('mass')}/pass</th><th>Passes wt / vol</th><th>Used</th><th>Load ${unit('mass')}</th><th>Swing · setup ×</th><th>Frozen</th><th>Bucket s</th><th>Load min</th></tr></thead><tbody>${pairRows}</tbody></table>
+          <p class="pr-note">Passes by weight (payload ÷ t/pass) and by volume (body ÷ bucket); the rule that limits first governs (wt / vol). Setup × = bucket-cycle factor for bench / floor; frozen = share of the face in frozen ground.</p></section>
+        <section><h2>Trucks</h2><table class="pr-t"><thead><tr><th>Truck</th><th>No.</th><th>Avail. %</th><th>Rated ${unit('mass')}</th><th>Carried ${unit('mass')}</th><th>Body %</th><th>Loaded GMW</th><th>Spot</th><th>Dump</th><th>Cycle min</th><th>Fuel ${unit('fuel')}/h</th></tr></thead><tbody>${truckRows}</tbody></table></section>
+        <section><h2>Truck cycle (min)</h2>${reportCycleBars(r)}</section>
         <section><h2>How many trucks?</h2>${reportSweep(r, md)}</section>
-        <section><h2>Fleet balance and fuel</h2><div class="pr-sm4">
-          ${sm('Match factor', `${r.mf.toFixed(2)}${r.mfAvail ? ` <i>/ ${r.mfAvail.toFixed(2)}</i>` : ''}`, `nominal / with availability · MF 1 at ${r.trucksForMF1 ? r.trucksForMF1.toFixed(1) : '—'} trucks`)}
-          ${sm('Bottleneck', esc(p.bottleneck), `loaders ${(p.loaderEff * 100).toFixed(0)} % busy · trucks ${(p.truckEff * 100).toFixed(0)} % · breakdowns −${((p.availLoss || 0) * 100).toFixed(0)} %`)}
-          ${sm('Fuel', `${fmt('fuel', fuelDay, 0)} ${unit('fuel')}/day`, `${fmt('fuel', f.lPerT * md.bank, 2)} ${unit('fuel')}/${bcU()} · fleet ${fmt('fuel', f.truckLph + f.loaderLph, 0)} ${unit('fuel')}/h`)}
-          ${sm('CO₂', `${fmt('mass', f.co2KgPerT * p.dayT / 1000, 1)} ${unit('mass')}/day`, `${(f.co2KgPerT * md.bank).toFixed(2)} kg/${bcU()} · diesel only`)}
-        </div></section>
-        <section><h2>Road maintenance</h2><table class="pr-kv">${graderKv}</table></section>
       </div>
       <div>
+        ${sr && sr.rows.length ? `<section><h2>Weather day types</h2>${reportDayTypes(md)}</section>` : ''}
+        <section><h2>What moves the answer — inputs ±10 %</h2>${reportSensitivity(md)}</section>
         <section><h2>Haul road — elevation and speed</h2>${reportSpeedSVG(r)}<table class="pr-kv">${roadKv}</table></section>
-        <section><h2>Where the shift time goes</h2>${reportGantt(wf, 540)}</section>
-        <section><h2>Inputs</h2><table class="pr-kv">${inputs}</table></section>
-        ${r.warnings.length ? `<section class="pr-warn"><h2>Check (${r.warnings.length})</h2><ul>${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
       </div>
+    </div>
+    <div class="pr-bot">
+      <section><h2>Inputs</h2><div class="pr-kv2">${inputs}</div></section>
+      ${r.warnings.length ? `<section class="pr-warn"><h2>Check (${r.warnings.length})</h2><ul>${r.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : '<section></section>'}
     </div>
     <footer><span>Printed ${todayISO()} · ${getSystem() === 'si' ? 'metric' : 'imperial'} units · match factor Burt &amp; Caccetta (2008) · values marked estimate are listed in Equipment Data · method and sources on the Method &amp; Sources tab</span><span>youmansyuan.github.io/match-factor-calculator</span></footer>`;
 }
