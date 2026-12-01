@@ -1,5 +1,6 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202611302016';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202611302016';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612010219';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202612010219';
+import { steadySpeed } from './engine.js?v=202612010219';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -19,23 +20,6 @@ const brandKey = b => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 
 let eqFilter = (() => { try { return JSON.parse(localStorage.getItem('mfc-eq-filter')) || {}; } catch (e) { return {}; } })();
 const saveEqFilter = () => { try { localStorage.setItem('mfc-eq-filter', JSON.stringify(eqFilter)); } catch (e) { /* ignore */ } };
 
-function truckDetail(t) {
-  const e = t.estimate || {};
-  return `<div class="equip-grid"><div>${table([
-    ['Rated (target) payload', fmtU('kg', t.ratedPayloadKg, 0) + (t.payloadNoLinerKg ? ` <small>(${fmt('kg', t.payloadNoLinerKg, 0)} without liner)</small>` : '')],
-    ['Empty operating weight', fmtU('kg', t.emptyKg, 0), !!e.weights], ['Max gross machine weight', fmtU('kg', t.gmwKg, 0)],
-    ['Body capacity heaped (2:1) / struck', `${fmt('vol', t.heapedM3, 1)} / ${fmt('vol', t.struckM3, 1)} ${unit('vol')}`],
-    ['Net / gross power', `${fmt('power', t.netPowerKw, 0)}${t.grossPowerKw ? ' / ' + fmt('power', t.grossPowerKw, 0) : ''} ${unit('power')}${t.engine ? ` <small>(${esc(t.engine)})</small>` : ''}`],
-    ['Top speed (loaded)', fmtU('speed', t.topSpeedKmh, 1)], ['Gears', `${esc(t.gears)}${t.gearSpeedsKmh && typeof t.gears === 'number' ? ` <small>(${t.gearSpeedsKmh.map(v => fmt('speed', v, 0)).join(' · ')} ${unit('speed')})</small>` : ''}`, !!e.gears],
-    ['Driven axles', `${esc(t.driveAxle)} — weight on drivers ${(t.driverWeightFracEmpty * 100).toFixed(0)} % empty / ${(t.driverWeightFracLoaded * 100).toFixed(0)} % loaded`],
-    ['Loading height', fmtU('len', t.loadingHeightM, 2), !!e.loadingHeight], ['Tyres', esc(t.tires)],
-    ['Default spot / dump time', `${t.defaults.spotMin} / ${t.defaults.dumpMin} min`],
-    ['Altitude: power available', t.altitude.map(([a, f]) => `${fmt('len', a, 0)} ${unit('len')} → ${(f * 100).toFixed(1)} %`).join('; '), e.altitude || e.altitudeAbove3050],
-    ['Rimpull curve', e.rimpull ? 'generated from published power' : 'digitised from OEM chart', e.rimpull],
-    ['Retarder curve', e.retarder ? (t.retarderKw ? `generated from ${fmt('power', t.retarderKw, 0)} ${unit('power')} continuous retarding` : 'generated (class-equivalent)') : 'digitised from OEM chart', e.retarder],
-  ])}<ul class="note">${srcList(t.src)}${Object.entries(e).filter(([, v]) => typeof v === 'string').map(([, v]) => `<li>${est} ${esc(v)}</li>`).join('')}${t.matching ? `<li>${esc(t.matching)}</li>` : ''}</ul></div>
-  <div><div class="chart-box tall"><canvas id="eq-${t.id}"></canvas></div><p class="note">Upper envelope of rimpull (solid) and continuous retarding force (stepped) vs speed, sea level.</p></div></div>`;
-}
 function loaderDetail(l) {
   const e = l.estimate || {}, shovel = l.cls === 'shovel';
   const ow = l.operatingWeightKg ? (l.operatingWeightKg[0] === l.operatingWeightKg[1] ? fmtU('kg', l.operatingWeightKg[0], 0) : `${fmt('kg', l.operatingWeightKg[0], 0)}–${fmt('kg', l.operatingWeightKg[1], 0)} ${unit('kg')}`) : 'not published';
@@ -70,15 +54,144 @@ function eqRow(m, kind) {
     <summary><span class="eq-sw b-${brandKey(m.brand)}"></span><b>${esc(m.name)}</b><small class="eq-type">${esc(m.type)}</small><span class="eq-facts">${facts}</span>${n ? `<span class="badge est">${n} estimated</span>` : ''}</summary>
     <div class="eq-body">${isT ? truckDetail(m) : loaderDetail(m)}</div></details>`;
 }
+// ---- truck performance helpers (sea level, new machine, traction not limiting) — same engine function as the calculator
+const PERF_CTX = { mu: 1, altitudeM: 0, powerFactor: 1, tempC: 20, hotRetarderDeratePerC: 0, rr: 0, speedLimitKmh: 0, downhillLimitKmh: 0, downhillGradePct: -99 };
+const upV = (t, kg, tr) => { const r = steadySpeed(t, kg, tr, PERF_CTX); return r.flag && /cannot climb/.test(r.flag) ? null : r.v; };
+const downV = (t, kg, g) => { const r = steadySpeed(t, kg, -g, PERF_CTX); return r.flag ? null : r.v; };
+const TR_LINES = [5, 10, 15, 20];
+const RET_LINES = [5, 10, 15];
+const PERF_ROWS = [2, 4, 6, 8, 10, 12, 15, 20];
+function curveKind(t, k) {
+  const e = t.estimate || {};
+  if (e[k]) return { txt: typeof e[k] === 'string' ? e[k] : 'generated from published power', est: true };
+  if (e.curves) return { txt: 'OEM chart of the previous model (same engine)', est: true };
+  return { txt: 'digitised from the OEM chart', est: false };
+}
+function truckDetail(t) {
+  const e = t.estimate || {};
+  const emptyT = t.emptyKg / 1000, gmwT = t.gmwKg / 1000;
+  const dims = [['length', t.lengthM], ['width', t.widthM], ['height', t.heightM], ['wheelbase', t.wheelbaseM]].filter(([, v]) => v);
+  const rim = curveKind(t, 'rimpull'), ret = curveKind(t, 'retarder');
+  const peakKw = Math.max(...t.rimpull.filter(([v]) => v > 0).map(([v, f]) => f * 9.80665 * v / 3.6));
+  const stall = t.rimpull[0][1];
+  const rows = PERF_ROWS.map(g => {
+    const uL = upV(t, t.gmwKg, g), uE = upV(t, t.emptyKg, g), dL = downV(t, t.gmwKg, g), dE = downV(t, t.emptyKg, g);
+    const c = v => v == null ? '<span class="muted">—</span>' : fmt('speed', v, 1);
+    return `<tr><td>${g} %</td><td>${c(uL)}</td><td>${c(uE)}</td><td>${c(dL)}</td><td>${c(dE)}</td></tr>`;
+  }).join('');
+  return `<div class="eq-kpis">
+    <div><span>Payload</span><b>${fmt('mass', t.ratedPayloadKg / 1000, 1)}</b><i>${unit('mass')}</i></div>
+    <div><span>Gross weight</span><b>${fmt('mass', gmwT, 1)}</b><i>${unit('mass')}</i></div>
+    <div><span>Payload / empty</span><b>${(t.ratedPayloadKg / t.emptyKg).toFixed(2)}</b><i>ratio</i></div>
+    <div><span>Net power / GMW</span><b>${(t.netPowerKw / gmwT).toFixed(2)}</b><i>kW/t</i></div>
+    <div><span>Stall rimpull</span><b>${(stall / gmwT * 100).toFixed(0)}</b><i>% of GMW</i></div>
+    <div><span>Wheel power (peak)</span><b>${fmt('power', peakKw, 0)}</b><i>${unit('power')} · ${(peakKw / t.netPowerKw * 100).toFixed(0)} % of net</i></div>
+  </div>
+  <div class="equip-grid"><div>${table([
+    ['Rated (target) payload', fmtU('kg', t.ratedPayloadKg, 0) + (t.payloadNoLinerKg ? ` <small>(${fmt('kg', t.payloadNoLinerKg, 0)} without liner)</small>` : '')],
+    ['Empty operating weight', fmtU('kg', t.emptyKg, 0), !!e.weights], ['Max / target gross machine weight', fmtU('kg', t.gmwKg, 0)],
+    ['Body capacity heaped (2:1) / struck', `${fmt('vol', t.heapedM3, 1)} / ${fmt('vol', t.struckM3, 1)} ${unit('vol')}${t.tailgateHeapedM3 ? ` <small>(${fmt('vol', t.tailgateHeapedM3, 1)} with tailgate)</small>` : ''}`],
+    ['Engine', t.engine ? esc(t.engine) : '—'],
+    ['Net / gross power', `${fmt('power', t.netPowerKw, 0)}${t.grossPowerKw ? ' / ' + fmt('power', t.grossPowerKw, 0) : ''} ${unit('power')}`, typeof e.netPower === 'string'],
+    ['Top speed (loaded)', fmtU('speed', t.topSpeedKmh, 1)], ['Gears', `${esc(t.gears)}${t.gearSpeedsKmh && typeof t.gears === 'number' ? ` <small>(${t.gearSpeedsKmh.map(v => fmt('speed', v, 0)).join(' · ')} ${unit('speed')})</small>` : ''}`, !!e.gears],
+    ['Driven axles', `${esc(t.driveAxle)} — weight on drivers ${(t.driverWeightFracEmpty * 100).toFixed(0)} % empty / ${(t.driverWeightFracLoaded * 100).toFixed(0)} % loaded`],
+    ['Loading height', fmtU('len', t.loadingHeightM, 2), !!e.loadingHeight],
+    ...(t.dumpHeightM ? [['Height at full dump', fmtU('len', t.dumpHeightM, 2)]] : []),
+    ...(dims.length ? [['Dimensions', `${dims.map(([k, v]) => `${k} ${fmt('len', v, 2)}`).join(' · ')} ${unit('len')}`, !!e.dims]] : []),
+    ...(t.turnRadiusM ? [['Turning radius', fmtU('len', t.turnRadiusM, 2), !!e.dims || !!e.curves]] : t.turnCircleM ? [['Clearance turning circle (diameter)', fmtU('len', t.turnCircleM, 1)]] : []),
+    ['Tyres', esc(t.tires)], ...(t.fuelTankL ? [['Fuel tank', fmtU('fuel', t.fuelTankL, 0)]] : []),
+    ...(t.bodyRaiseS ? [['Body raise / lower', `${t.bodyRaiseS} / ${t.bodyLowerS} s`]] : []),
+    ['Default spot / dump time', `${t.defaults.spotMin} / ${t.defaults.dumpMin} min`],
+    ['Altitude: power available', t.altitude.map(([a, f]) => `${fmt('len', a, 0)} ${unit('len')} → ${(f * 100).toFixed(1)} %`).join('; '), e.altitude || e.altitudeAbove3050],
+    ['Rimpull curve', esc(rim.txt.length > 60 ? 'see note below' : rim.txt), rim.est],
+    ['Retarder curve', esc(ret.txt.length > 60 ? 'see note below' : ret.txt) + (t.retarderKw ? ` <small>(published ${fmt('power', t.retarderKw, 0)} ${unit('power')})</small>` : ''), ret.est],
+  ])}<ul class="note">${srcList(t.src)}${Object.entries(e).filter(([, v]) => typeof v === 'string').map(([, v]) => `<li>${est} ${esc(v)}</li>`).join('')}${t.matching ? `<li>${esc(t.matching)}</li>` : ''}</ul></div>
+  <div class="eq-charts">
+    <figure class="eq-fig"><figcaption><b>Rimpull – speed – gradeability</b><small>Dashed lines: rimpull needed at ${fmt('mass', gmwT, 0)} ${unit('mass')} GMW (loaded) for 5–20 % total resistance; dots = top speed on that grade.</small></figcaption><div class="chart-box tall"><canvas id="eqp-${t.id}"></canvas></div></figure>
+    <figure class="eq-fig"><figcaption><b>Continuous grade retarding</b><small>Dashed lines: retarding needed loaded for 5–15 % effective downhill grade (grade − rolling resistance); dots = fastest safe speed.</small></figcaption><div class="chart-box"><canvas id="eqr-${t.id}"></canvas></div></figure>
+    <table class="tbl eq-perf"><thead><tr><th rowspan="2">Grade %</th><th colspan="2">Uphill, total resistance (${unit('speed')})</th><th colspan="2">Downhill, effective grade (${unit('speed')})</th></tr><tr><th>loaded</th><th>empty</th><th>loaded</th><th>empty</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note">Read off the curves above with the calculator's own speed routine: sea level, machine in new condition, traction not limiting, no site speed limit. Uphill = rimpull; downhill = continuous retarder (— beyond the chart: service brakes / lower gear needed). Loaded = ${fmt('mass', gmwT, 0)}, empty = ${fmt('mass', emptyT, 0)} ${unit('mass')}.</p>
+  </div></div>`;
+}
+const trLabelPlugin = {
+  id: 'trLabels',
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea: a } = chart;
+    ctx.save(); ctx.font = '600 10px Inter, system-ui, sans-serif'; ctx.fillStyle = css('--muted'); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    chart.data.datasets.forEach((d, i) => {
+      if (!d.trLabel || !chart.isDatasetVisible(i)) return;
+      const y = chart.scales.y.getPixelForValue(d.data[0].y);
+      if (y > a.top + 8 && y < a.bottom - 2) ctx.fillText(d.trLabel, a.right - 3, y - 2);
+    });
+    ctx.restore();
+  },
+};
+function resistanceSets(t, gmwT, list, sign, maxV, fn) {
+  const sets = [];
+  list.forEach(g => {
+    const F = gmwT * g / 100;
+    sets.push({ label: `${g} %`, trLabel: `${sign}${g} %`, data: [{ x: 0, y: F }, { x: toDisp('speed', maxV), y: F }], borderColor: css('--muted'), borderDash: [5, 4], borderWidth: 1, pointRadius: 0, tr: true });
+    const v = fn(g);
+    if (v != null) sets.push({ label: `pt${g}`, data: [{ x: toDisp('speed', v), y: F }], borderColor: css('--ink'), backgroundColor: css('--panel'), pointRadius: 4, pointBorderWidth: 2, showLine: false, tr: true });
+  });
+  return sets;
+}
 function drawTruckChart(t) {
+  if (!window.Chart || !t) return;
+  const gmwT = t.gmwKg / 1000, maxV = Math.ceil(t.topSpeedKmh / 5) * 5;
+  const base = (yMax, yTitle) => ({ maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: false },
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, filter: i => !i.text.startsWith('pt') && !/^\d+ %$/.test(i.text) } },
+      tooltip: { filter: i => !i.dataset.tr, callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(1)} t at ${c.parsed.x.toFixed(1)} ${unit('speed')} (${(c.parsed.y / gmwT * 100).toFixed(1)} % of GMW)` } } },
+    scales: { x: { type: 'linear', min: 0, max: toDisp('speed', maxV), title: { display: true, text: `speed (${unit('speed')})` } },
+      y: { min: 0, suggestedMax: yMax, title: { display: true, text: yTitle } } } });
+  const id = `eqp-${t.id}`, cv = document.getElementById(id);
+  if (cv) {
+    if (docCharts[id]) docCharts[id].destroy();
+    docCharts[id] = new Chart(cv, { type: 'line', plugins: [trLabelPlugin], data: { datasets: [
+      { label: 'Rimpull envelope', data: t.rimpull.map(([v, f]) => ({ x: toDisp('speed', v), y: f })), borderColor: css('--bad'), backgroundColor: 'transparent', pointRadius: 0, borderWidth: 2.5, tension: 0 },
+      ...resistanceSets(t, gmwT, TR_LINES, '', maxV, g => upV(t, t.gmwKg, g)),
+    ] }, options: base(t.rimpull[0][1] * 1.08, 'rimpull (tonnes-force)') });
+  }
+  const rid = `eqr-${t.id}`, rc = document.getElementById(rid);
+  if (rc) {
+    if (docCharts[rid]) docCharts[rid].destroy();
+    const ret = []; let v0 = 0; t.retarder.forEach(([v, f], i) => { if (i === 0 || Math.abs(f - t.retarder[i - 1][1]) > 2) ret.push({ x: toDisp('speed', v0), y: f }); ret.push({ x: toDisp('speed', v), y: f }); v0 = v; });
+    docCharts[rid] = new Chart(rc, { type: 'line', plugins: [trLabelPlugin], data: { datasets: [
+      { label: 'Continuous retarding', data: ret, borderColor: css('--blue'), pointRadius: 0, borderWidth: 2.5, tension: 0 },
+      ...resistanceSets(t, gmwT, RET_LINES, '−', maxV, g => downV(t, t.gmwKg, g)),
+    ] }, options: base(Math.max(...t.retarder.map(r => r[1])) * 1.1, 'retarding force (tonnes-force)') });
+  }
+}
+// ---- fleet comparison: rimpull and retarding as % of GMW (= climbable total resistance / holdable effective grade when loaded)
+const CMP_COLORS = ['--t1', '--t2', '--t3', '--t4', '--t5', '--b-jd', '--b-volvo', '--bad', '--ink-2'];
+function compareHTML() {
+  return `<details class="eq-cmp" open><summary><b>Fleet comparison</b> <small class="muted">rimpull and retarding as a share of gross weight: every truck on one scale</small></summary>
+    <div class="equip-grid"><figure class="eq-fig"><figcaption><b>Climbing ability, loaded</b><small>Rimpull ÷ GMW = the total resistance (grade + rolling) each truck can hold at that speed.</small></figcaption><div class="chart-box tall"><canvas id="eqc-up"></canvas></div></figure>
+    <figure class="eq-fig"><figcaption><b>Braking ability, loaded</b><small>Continuous retarding ÷ GMW = the effective downhill grade each truck can hold at that speed.</small></figcaption><div class="chart-box tall"><canvas id="eqc-down"></canvas></div></figure></div>
+    <table class="tbl eq-perf"><thead><tr><th>Truck</th><th>Payload (${unit('mass')})</th><th>kW / t GMW</th><th colspan="3">Loaded uphill speed at total resistance (${unit('speed')})</th><th colspan="2">Loaded downhill speed at effective grade (${unit('speed')})</th></tr>
+    <tr><th></th><th></th><th></th><th>5 %</th><th>10 %</th><th>15 %</th><th>−8 %</th><th>−12 %</th></tr></thead><tbody>${TRUCKS.map(t => {
+      const c = v => v == null ? '<span class="muted">—</span>' : fmt('speed', v, 1);
+      return `<tr><td><span class="eq-sw b-${brandKey(t.brand)}"></span> ${esc(t.name)}</td><td>${fmt('mass', t.ratedPayloadKg / 1000, 0)}</td><td>${(t.netPowerKw / t.gmwKg * 1000).toFixed(2)}</td><td>${c(upV(t, t.gmwKg, 5))}</td><td>${c(upV(t, t.gmwKg, 10))}</td><td>${c(upV(t, t.gmwKg, 15))}</td><td>${c(downV(t, t.gmwKg, 8))}</td><td>${c(downV(t, t.gmwKg, 12))}</td></tr>`;
+    }).join('')}</tbody></table>
+    <p class="note">Same assumptions as each truck's own table: sea level, new machine, traction not limiting, no site speed limit. A higher line means more grade at the same speed, independent of truck size.</p></details>`;
+}
+function drawCompare() {
   if (!window.Chart) return;
-  const id = `eq-${t.id}`, cv = document.getElementById(id); if (!cv) return;
-  if (docCharts[id]) docCharts[id].destroy();
-  const ret = []; let v0 = 0; t.retarder.forEach(([v, f]) => { ret.push({ x: toDisp('speed', v0), y: f }, { x: toDisp('speed', v), y: f }); v0 = v; });
-  docCharts[id] = new Chart(cv, { type: 'line', data: { datasets: [
-    { label: 'Rimpull (t-force)', data: t.rimpull.map(([v, f]) => ({ x: toDisp('speed', v), y: f })), borderColor: css('--bad'), pointRadius: 2, borderWidth: 2 },
-    { label: 'Retarding force (t-force)', data: ret, borderColor: css('--blue'), pointRadius: 0, borderWidth: 2 },
-  ] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { type: 'linear', title: { display: true, text: unit('speed') } }, y: { beginAtZero: true, title: { display: true, text: 'tonnes-force (×1000 kgf)' } } } } });
+  const mk = (id, key, title) => {
+    const cv = document.getElementById(id); if (!cv) return;
+    if (docCharts[id]) docCharts[id].destroy();
+    const sets = TRUCKS.map((t, i) => {
+      const g = t.gmwKg / 1000; let pts;
+      if (key === 'rimpull') pts = t.rimpull.map(([v, f]) => ({ x: toDisp('speed', v), y: f / g * 100 }));
+      else { pts = []; let v0 = 0; t.retarder.forEach(([v, f], k) => { if (k === 0 || Math.abs(f - t.retarder[k - 1][1]) > 2) pts.push({ x: toDisp('speed', v0), y: f / g * 100 }); pts.push({ x: toDisp('speed', v), y: f / g * 100 }); v0 = v; }); }
+      return { label: t.name, data: pts, borderColor: css(CMP_COLORS[i % CMP_COLORS.length]), pointRadius: 0, borderWidth: 2, borderDash: (t.estimate || {})[key] ? [6, 3] : [], tension: 0 };
+    });
+    docCharts[id] = new Chart(cv, { type: 'line', data: { datasets: sets }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: false },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(1)} % at ${c.parsed.x.toFixed(1)} ${unit('speed')}` } } },
+      scales: { x: { type: 'linear', min: 0, max: toDisp('speed', 70), title: { display: true, text: `speed (${unit('speed')})` } }, y: { min: 0, max: key === 'rimpull' ? 40 : 30, title: { display: true, text: title } } } } });
+  };
+  mk('eqc-up', 'rimpull', 'rimpull ÷ GMW (% total resistance)');
+  mk('eqc-down', 'retarder', 'retarding ÷ GMW (% effective grade)');
 }
 function applyEqFilter(el) {
   const q = (eqFilter.q || '').trim().toLowerCase();
@@ -87,7 +200,7 @@ function applyEqFilter(el) {
     const hide = (q && !r.dataset.q.includes(q)) || (eqFilter.cls && r.dataset.cls !== eqFilter.cls) || (eqFilter.brand && r.dataset.brand !== eqFilter.brand);
     r.hidden = !!hide; if (!hide) shown++;
   });
-  el.querySelectorAll('.eq-sec').forEach(g => { g.hidden = ![...g.querySelectorAll('.eq-row')].some(r => !r.hidden); });
+  el.querySelectorAll('.eq-sec').forEach(g => { g.hidden = g.dataset.cmp ? !!(eqFilter.cls && !['rigid', 'adt'].includes(eqFilter.cls)) || !!(eqFilter.brand || q) : ![...g.querySelectorAll('.eq-row')].some(r => !r.hidden); });
   const c = el.querySelector('.eq-count'); if (c) c.textContent = `${shown} machine${shown === 1 ? '' : 's'}`;
   el.querySelectorAll('.eq-chips').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('sel', (eqFilter[g.dataset.f] || '') === b.dataset.v)));
 }
@@ -105,6 +218,7 @@ export function renderEquipment(el) {
     <span class="eq-chips" data-f="cls"><button data-v="">All types</button>${EQ_CLASSES.map(c => `<button data-v="${c.id}">${esc(c.name)}</button>`).join('')}</span>
     <span class="eq-chips" data-f="brand"><button data-v="">All brands</button>${brands.map(b => `<button data-v="${esc(b)}">${esc(b)}</button>`).join('')}</span>
     <span class="eq-count muted"></span></div>`;
+  h += `<section class="eq-sec eq-sec-cmp" data-cmp="1">${compareHTML()}</section>`;
   EQ_CLASSES.forEach(c => {
     const list = (c.group === 'truck' ? TRUCKS : c.group === 'grader' ? GRADERS : LOADERS).filter(x => x.cls === c.id).sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name, 'en', { numeric: true }));
     if (!list.length) return;
@@ -125,6 +239,7 @@ export function renderEquipment(el) {
   h += ref('References', `<ul>${Object.values(SOURCES).map(s => `<li>${esc(s)}</li>`).join('')}</ul>`);
   el.innerHTML = h;
   applyEqFilter(el);
+  drawCompare();
   if (!el.dataset.wired) {
     el.dataset.wired = '1';
     el.addEventListener('input', e => { if (e.target.classList.contains('eq-q')) { eqFilter.q = e.target.value; saveEqFilter(); applyEqFilter(el); } });
@@ -320,8 +435,10 @@ CO₂ = fuel × Cc × OF × 44/12 = fuel × 733 g/L × 0.99 × 44/12 = 2.66 kg /
 P('data', 'Data and inputs'),
 S('equipment', '12. Equipment data rules', `<ul>
 <li>Every number carries a source (spec sheet, brochure or handbook page). Values not published by the manufacturer are flagged <span class="badge est">estimate</span> and the derivation is written next to them on the Equipment data tab.</li>
-<li><b>Digitised curves</b> (CAT 777E, CAT 745C): rimpull and retarding envelopes read from the handbook charts and checked against F ≈ η P / v.</li>
-<li><b>Generated rimpull</b> (no published chart: JD 460, Volvo, Komatsu electric drive, CAT 797F): F(v) = min(0.59 × GMW, η × net power / v) with η = 0.83, fitted on the digitised CAT 745C curve.</li>
+<li><b>Digitised curves</b> (CAT 777E, CAT 745C, CAT 797F, Komatsu 830E-AC and 930E-4): rimpull and continuous-retarding envelopes read from the handbook charts (the 797F chart is vector artwork, extracted at 300 dpi with stroke-width filtering; the others by colour mask and gridline calibration) and checked against F ≈ η P / v. The Komatsu -5 trucks use the chart of the previous model with the same engine.</li>
+<li><b>Scaled curves</b> (Komatsu 980E-5): the 930E-4 chart scaled by net power (rimpull), GVW (stall force) and published retarding power (retarder).</li>
+<li><b>Generated rimpull</b> (no published chart: JD 460, Volvo A40 / A60H): F(v) = min(0.59 × GMW, η × net power / v) with η = 0.83, fitted on the digitised CAT 745C curve.</li>
+<li><b>Equipment Data charts</b>: each truck shows its rimpull–speed–gradeability chart with the loaded total-resistance lines, its continuous retarding chart with effective-grade lines, and a speed table produced by the same steady-speed routine the calculator uses (sea level, new machine, traction not limiting).</li>
 <li><b>Generated retarding</b>: F(v) = continuous retarding power / v, capped at the stall force. Komatsu publishes the electric dynamic retarding power (830E-5 3 207 kW, 930E-5 4 026 kW, 980E-5 4 476 kW); for the 797F it is taken as 1.33 × net power (the 777E ratio).</li>
 <li><b>Weights</b>: empty weight = gross weight − payload when the brochure does not print it consistently (830E-5, 797F).</li>
 <li><b>Rope shovels</b>: dipper volume = SAE struck nominal, rated payload per pass and dump height (door open) from the Komatsu sheets; cycle times are typical values.</li></ul>`),

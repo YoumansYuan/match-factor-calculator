@@ -51,6 +51,8 @@ export const TRUCKS = [
     widthM: 6.1, // width (operating) 6.1 m — CAT47 p.10-30 777E specifications; sets the default haul-road width
     tires: '27.00R49 (E4)',
     fuelTankL: 1137,
+    engine: 'Cat C32 ACERT (12 cyl, 32.1 L)',
+    turnCircleM: 28.4, wheelbaseM: 4.6, lengthM: 10.3, dumpHeightM: 10.05, heightM: 5.17,
     rimpull: [[0, 58], [3, 47], [5, 37], [6.6, 28], [8.5, 23], [9.5, 21], [11.5, 16.5], [13, 14.5], [15.6, 12], [18, 10.5], [21, 9.0], [25, 7.6], [28, 6.8], [32, 6.0], [36, 5.4], [40, 4.9], [46, 4.3], [52, 3.9], [58, 3.4], [62, 2.8], [65, 1.4]],
     retarder: [[10.8, 34.7], [14.5, 23.5], [19.8, 17.8], [26.3, 13.0], [36.0, 9.6], [48.7, 7.1], [65.0, 5.3]],
     altitude: [[0, 1], [3000, 1], [3800, 0.9975], [4600, 0.95]], // fraction of flywheel power (777E3 row)
@@ -76,6 +78,7 @@ export const TRUCKS = [
     tailgateHeapedM3: 27.3,
     netPowerKw: 370,
     grossPowerKw: 381,
+    engine: 'Cat C18 (6 cyl, 18.1 L)',
     topSpeedKmh: 54.8,
     gears: 9,
     gearSpeedsKmh: [6.1, 8.1, 11.2, 14.1, 18.7, 22.9, 31.5, 37.9, 54.8],
@@ -88,13 +91,14 @@ export const TRUCKS = [
     bodyLowerS: 10,
     tires: '29.5R25 radial (×6)',
     fuelTankL: 550,
+    turnRadiusM: 8.63, // SAE turning radius (inside 4.41, clearance 9.08 m) — cat.com 745 Turning Circle, 29.5R25
     rimpull: [[0, 44], [1, 40], [2.5, 32], [3.6, 27.5], [5, 20], [7.3, 15], [10, 10.5], [13, 8.5], [16, 7.0], [20, 6.0], [23, 5.0], [28, 4.3], [35, 3.3], [40, 2.7], [50, 2.0], [54.8, 1.3]],
     retarder: [[6.4, 30.0], [8.5, 22.3], [11.9, 16.8], [15.1, 12.7], [19.8, 9.3], [24.0, 8.0], [33.1, 5.9], [39.9, 4.8], [54.8, 3.6]],
     altitude: [[0, 1], [3050, 1], [4600, 0.85]], // no derate below 3050 m (cat.com); above 3050 m is an estimate
     defaults: { spotMin: 0.6, dumpMin: 1.0 },
     matching: 'cat.com lists optimal pass match: 390 excavator = 4 passes, 374 = 5 passes',
     src: {
-      specs: 'CAT745WEB (weights, capacities, power, gear speeds, hoist times)',
+      specs: 'CAT745WEB (C18, weights, capacities, power, gear speeds, hoist times, SAE turning radius 8 625 mm)',
       rimpull: 'CAT47 p.1-29 745C Rimpull-Speed-Gradeability, Tier 4 Final (same C18 engine, 41 t payload) — digitised',
       retarder: 'CAT47 p.1-30 745C Brake/Retarder Performance — digitised (≈ 550 kW continuous)',
       altitude: 'CAT745WEB: "No engine de-rating required below 3050 m"',
@@ -125,6 +129,8 @@ export const TRUCKS = [
     bodyLowerS: 7,
     tires: '29.5R25 radial (×6)',
     fuelTankL: 609,
+    engine: 'John Deere PowerTech 6135 (6 cyl, 13.5 L)',
+    turnRadiusM: 8.90, lengthM: 10.64, dumpHeightM: 7.20, heightM: 3.89, // MT460PAU: outside turning radius (inside 4.63), length B, dump-position height H, height C
     // Not published by Deere — generated: F = 0.83 × 359 kW / v, capped at 0.59 × GMW (stall), top speed 55 km/h.
     // 0.83 drivetrain factor and 0.59 stall ratio were fitted to the digitised CAT 745C curve (same class).
     rimpull: null, // generated at load time, see buildGeneratedCurves()
@@ -132,7 +138,7 @@ export const TRUCKS = [
     altitude: [[0, 1], [3000, 1], [4600, 0.85]],
     defaults: { spotMin: 0.6, dumpMin: 1.0 },
     src: {
-      specs: 'JD460 (payload, capacities, weights, net power 359 kW @1700 rpm, gear speeds, hoist times)',
+      specs: 'JD460 / MT460PAU (payload, capacities, weights, PowerTech 6135 359 kW net @1700 rpm, gear speeds, hoist times, length 10.64 m, turning radius 8.90 m outside, dump-position height 7.20 m)',
       rimpull: 'Generated from published power (Deere does not publish a rimpull chart)',
       retarder: 'Generated (assumed same continuous retarding class as CAT 745C)',
       altitude: 'Not published — assumed no derate below 3000 m',
@@ -158,16 +164,19 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.25,
-    widthM: 3.43, // overall width ≈ 3.43 m (estimate: the Volvo product guide drawing is not labelled in text); sets the default haul-road width
+    widthM: 3.40, // dimension W = 3 401 mm on the Volvo drawing (A40J product guide 20064387_B), taken as overall width; sets the default haul-road width
     bodyRaiseS: 12,
     bodyLowerS: 10,
     tires: '29.5R25',
+    fuelTankL: 563,
+    engine: 'Volvo D13 (6 cyl, 12.8 L)',
+    lengthM: 11.26, // dimension A on the Volvo drawing (A40J product guide 20064387_B), taken as overall length
     rimpull: null, // generated from net power (Volvo publishes no rimpull chart), see buildGeneratedCurves()
     retarder: null,
     retarderKw: 540,
     altitude: [[0, 1], [3000, 1], [4600, 0.85]],
     defaults: { spotMin: 0.6, dumpMin: 1.0 },
-    src: { specs: 'VOLVOA40 product guide 20064352_D (current A40): D13J 350 kW gross @1800 rpm, payload 39 000 kg, empty 31 400 kg, loaded 70 310 kg, body 18.7 / 24.0 m³ (25.1 with tailgate), 9 gears 5.8–57 km/h, tipping 12 s / lowering 10 s', rimpull: 'Generated from net power (not published by Volvo)', retarder: 'Generated: ≈ 540 kW continuous (CAT 745C class) — Volvo gives no figure', altitude: 'Not published — assumed no derate below 3000 m' },
+    src: { specs: 'VOLVOA40 product guide 20064352_D (current A40): D13J 350 kW gross @1800 rpm, payload 39 000 kg, empty 31 400 kg, loaded 70 310 kg, body 18.7 / 24.0 m³ (25.1 with tailgate), 9 gears 5.8–57 km/h, tipping 12 s / lowering 10 s; fuel tank 563 L and drawing dimensions A 11 261 / W 3 401 mm from the A40J product guide 20064387_B', rimpull: 'Generated from net power (not published by Volvo)', retarder: 'Generated: ≈ 540 kW continuous (CAT 745C class) — Volvo gives no figure', altitude: 'Not published — assumed no derate below 3000 m' },
     estimate: { rimpull: true, retarder: true, altitude: true, netPower: 'Net power not published — 347 kW assumed (gross 350 kW × 0.99, same ratio as the A60H).', loadingHeight: 'Loading height not in the Volvo product guide — ≈ 3.25 m estimated (A40 class); check against the dealer drawing.' },
   },
   {
@@ -189,16 +198,19 @@ export const TRUCKS = [
     driverWeightFracEmpty: 1.0,
     driverWeightFracLoaded: 1.0,
     loadingHeightM: 3.65,
-    widthM: 3.95, // overall width ≈ 3.95 m (estimate: the Volvo product guide drawing is not labelled in text); sets the default haul-road width
+    widthM: 3.88, // dimension W = 3 884 mm on the Volvo drawing (product guide 20062762_A), taken as overall width; sets the default haul-road width
     bodyRaiseS: 13,
     bodyLowerS: 10,
     tires: '33.25R29',
+    fuelTankL: 750,
+    engine: 'Volvo D16J (6 cyl, 16.1 L)',
+    lengthM: 12.23, // dimension A on the Volvo drawing (product guide 20062762_A), taken as overall length
     rimpull: null, // generated from net power (Volvo publishes no rimpull chart), see buildGeneratedCurves()
     retarder: null,
     retarderKw: 715,
     altitude: [[0, 1], [3000, 1], [4600, 0.85]],
     defaults: { spotMin: 0.6, dumpMin: 1.0 },
-    src: { specs: 'VOLVOA60H product guide 20062762_A: D16J 467 kW net @1800 rpm, payload 55 000 kg, empty 43 750 kg, loaded 98 750 kg, body 25.8 / 33.6 m³ (35.1 with tailgate), gears 7–55 km/h, tipping 13 s / lowering 10 s', rimpull: 'Generated from published net power (not published by Volvo)', retarder: 'Generated: ≈ 715 kW continuous (CAT 745C class 550 kW scaled by engine power) — Volvo gives no figure for its engine brake', altitude: 'Not published — assumed no derate below 3000 m' },
+    src: { specs: 'VOLVOA60H product guide 20062762_A: D16J 467 kW net @1800 rpm, payload 55 000 kg, empty 43 750 kg, loaded 98 750 kg, body 25.8 / 33.6 m³ (35.1 with tailgate), gears 7–55 km/h, tipping 13 s / lowering 10 s, fuel tank 750 L, drawing dimensions A 12 225 / W 3 884 mm', rimpull: 'Generated from published net power (not published by Volvo)', retarder: 'Generated: ≈ 715 kW continuous (CAT 745C class 550 kW scaled by engine power) — Volvo gives no figure for its engine brake', altitude: 'Not published — assumed no derate below 3000 m' },
     estimate: { rimpull: true, retarder: true, altitude: true, loadingHeight: 'Loading height not in the Volvo product guide — ≈ 3.65 m estimated from body size; check against the dealer drawing.' },
   },
   {
@@ -220,14 +232,17 @@ export const TRUCKS = [
     driverWeightFracEmpty: 0.52,
     driverWeightFracLoaded: 0.67,
     loadingHeightM: 6.26,
-    widthM: 7.3, // overall width ≈ 7.3 m (estimate: the 830E-5 brochure prints no labelled width); sets the default haul-road width
+    widthM: 7.32, // overall width 7.32 m — Komatsu Handbook Ed.32 p.5A-11 dimension C for the 830E-AC (the 830E-5 brochure prints no labelled width); sets the default haul-road width
     tires: '50/80R57',
     fuelTankL: 4542,
-    rimpull: null, retarder: null, retarderKw: 3207, retarderCapT: 'stall',
+    turnRadiusM: 14.2, lengthM: 14.4, wheelbaseM: 6.35,
+    rimpull: [[0.3, 93.3], [5.5, 93.2], [7.6, 71.5], [10.3, 55.9], [14.7, 41], [19.8, 29.7], [23.7, 24.9], [29.4, 19.6], [36.9, 15.8], [47, 12], [54.8, 10.1], [64.5, 8.8]],
+    retarder: [[2, 50], [3, 50], [4, 50], [5, 50], [6, 50], [7, 50], [8, 50], [9, 50], [10, 50], [11, 50], [12, 50], [13, 50], [14, 50], [15, 50], [16, 49.8], [17, 48.2], [18, 47.1], [19, 46.2], [20, 45.3], [21, 44.4], [22, 43.6], [23, 42.7], [24, 41.8], [25, 40.9], [26, 39.8], [27, 38.1], [28, 36.4], [29, 34.8], [30, 33.1], [31, 31.4], [32, 29.7], [33, 28.1], [34, 26.9], [35, 25.9], [36, 24.8], [37, 23.7], [38, 22.6], [39, 21.8], [40, 21.1], [41, 20.5], [42, 19.8], [43, 19.3], [44, 18.7], [45, 18.2], [46, 17.6], [47, 17.1], [48, 16.8], [49, 16.5], [50, 16.1], [51, 15.8], [52, 15.5], [53, 15.2], [54, 14.9], [55, 14.6], [56, 14.4], [57, 14.2], [58, 14], [59, 13.8], [60, 13.6], [61, 13.1], [62, 12.7], [63, 12.2], [64, 11.8]], // continuous retarding, sampled every 1 km/h
+    retarderKw: 3207,
     altitude: [[0, 1], [3000, 1], [4600, 0.85]],
     defaults: { spotMin: 0.7, dumpMin: 1.1 },
-    src: { specs: 'KOM830 — payload 227 t, GVW 411 136 kg, heaped 158 / struck 119 m³, SDA16V160 1 778 kW net / 1 865 kW gross, 64.5 km/h, dynamic retarding 3 207 kW, loading height 6.26 m, 50/80R57', rimpull: 'Generated from net power (brochure performance graph is an image)', retarder: 'Generated from the published 3 207 kW electric dynamic retarding', altitude: 'Not published — assumed no derate below 3000 m', fixed: 'Spot / dump: CAT47 p.10-20 typical fixed times (large rigid trucks)' },
-    estimate: { rimpull: true, retarder: true, altitude: true, weights: 'Empty weight = GVW − payload; weight split assumed 48/52 empty and 33/67 loaded (the brochure table prints 48 %/67 % empty).' },
+    src: { specs: 'KOM830 — payload 227 t, GVW 411 136 kg, heaped 158 / struck 119 m³, SDA16V160 1 778 kW net / 1 865 kW gross, 64.5 km/h, dynamic retarding 3 207 kW, loading height 6.26 m, 50/80R57', rimpull: 'Komatsu Handbook Ed.32 p.5A-37 830E-AC travel performance (same SDA16V160 engine, 1 865 kW gross) — digitised', retarder: 'Komatsu Handbook Ed.32 p.5A-37 830E-AC brake performance, continuous curve — digitised (the -5 brochure gives 3 207 kW dynamic retarding)', altitude: 'Not published — assumed no derate below 3000 m', fixed: 'Spot / dump: CAT47 p.10-20 typical fixed times (large rigid trucks)' },
+    estimate: { curves: 'Rimpull and retarder curves, turning radius, length and wheelbase are from the 830E-AC (previous model, same engine) in the Komatsu Handbook Ed.32 — the 830E-5 brochure prints its graphs as images.', altitude: true, weights: 'Empty weight = GVW − payload; weight split assumed 48/52 empty and 33/67 loaded (the brochure table prints 48 %/67 % empty).' },
   },
   {
     id: 'kom930e5', brand: 'Komatsu', cls: 'rigid',
@@ -251,11 +266,14 @@ export const TRUCKS = [
     widthM: 9.15, // overall width 9.15 m — Komatsu 930E-5 brochure AESS921-01; sets the default haul-road width
     tires: '53/80R63',
     fuelTankL: 4542,
-    rimpull: null, retarder: null, retarderKw: 4026, retarderCapT: 'stall',
+    turnRadiusM: 15.2, lengthM: 15.6, wheelbaseM: 6.35,
+    rimpull: [[0.3, 96.3], [6.2, 96.2], [7.7, 78.5], [10.7, 59.6], [12.9, 49.6], [16, 39.6], [21, 29.4], [26.7, 23.4], [31, 20.1], [37.7, 16.3], [46.9, 12.8], [57.5, 10], [64, 8.9]],
+    retarder: [[1, 52.2], [2, 52.2], [3, 52.2], [4, 52.2], [5, 52.2], [6, 52.2], [7, 52.2], [8, 52.2], [9, 52.2], [10, 52.2], [11, 52.2], [12, 52.2], [13, 52.2], [14, 52.2], [15, 52.2], [16, 52.2], [17, 52.2], [18, 51.1], [19, 49], [20, 46.9], [21, 44.7], [22, 42.6], [23, 40.9], [24, 39.1], [25, 37.4], [26, 35.9], [27, 34.5], [28, 33.2], [29, 31.9], [30, 30.9], [31, 29.9], [32, 28.9], [33, 27.9], [34, 27.1], [35, 26.4], [36, 25.6], [37, 24.9], [38, 24.1], [39, 23.6], [40, 23], [41, 22.4], [42, 21.9], [43, 21.3], [44, 20.7], [45, 20.2], [46, 19.7], [47, 19.3], [48, 18.8], [49, 18.4], [50, 18], [51, 17.6], [52, 17.1], [53, 16.7], [54, 16.3], [55, 15.9], [56, 15.4], [57, 15], [58, 14.6], [59, 14.1], [60, 13.7], [61, 13.3], [62, 12.9], [63, 12.4], [64, 12]], // continuous retarding, sampled every 1 km/h
+    retarderKw: 4026,
     altitude: [[0, 1], [3000, 1], [4600, 0.85]],
     defaults: { spotMin: 0.7, dumpMin: 1.1 },
-    src: { specs: 'KOM930 — payload 290 t, GVW 521 640 kg, EVW 231 331 kg, heaped 202 / struck 151 m³, SSDA16V160 1 930 kW net / 2 014 kW gross, 64.5 km/h, 4 026 kW continuous retarding, weight 48/52 empty, 33/67 loaded, loading height 6.65 m, 53/80R63', rimpull: 'Generated from net power (brochure performance graph is an image)', retarder: 'Generated from the published 4 026 kW continuous retarding', altitude: 'Not published — assumed no derate below 3000 m', fixed: 'Spot / dump: CAT47 p.10-20 typical fixed times (large rigid trucks)' },
-    estimate: { rimpull: true, retarder: true, altitude: true },
+    src: { specs: 'KOM930 — payload 290 t, GVW 521 640 kg, EVW 231 331 kg, heaped 202 / struck 151 m³, SSDA16V160 1 930 kW net / 2 014 kW gross, 64.5 km/h, 4 026 kW continuous retarding, weight 48/52 empty, 33/67 loaded, loading height 6.65 m, 53/80R63', rimpull: 'Komatsu Handbook Ed.32 p.5A-39 930E-4 travel performance (same SSDA16V160 engine, 2 014 kW gross) — digitised', retarder: 'Komatsu Handbook Ed.32 p.5A-39 930E-4 brake performance — digitised (the -5 brochure gives 4 026 kW continuous)', altitude: 'Not published — assumed no derate below 3000 m', fixed: 'Spot / dump: CAT47 p.10-20 typical fixed times (large rigid trucks)' },
+    estimate: { curves: 'Rimpull and retarder curves, turning radius and length are from the 930E-4 (previous model, same engine) in the Komatsu Handbook Ed.32.', altitude: true },
   },
   {
     id: 'kom980e5', brand: 'Komatsu', cls: 'rigid',
@@ -279,39 +297,44 @@ export const TRUCKS = [
     widthM: 10.01, // overall width 10.01 m — Komatsu 980E-5 brochure AESS932-01; sets the default haul-road width
     tires: '59/80R63',
     fuelTankL: 5300,
-    rimpull: null, retarder: null, retarderKw: 4476, retarderCapT: 'stall',
+    turnRadiusM: 16.0, lengthM: 15.72, wheelbaseM: 6.65,
+    rimpull: [[0.3, 115.9], [7.7, 103], [10.7, 78.2], [12.9, 65.1], [16, 51.9], [21, 38.6], [26.7, 30.7], [31, 26.4], [37.7, 21.4], [46.9, 16.8], [57.5, 13.1], [64, 11.7]],
+    retarder: [[1, 58], [2, 58], [3, 58], [4, 58], [5, 58], [6, 58], [7, 58], [8, 58], [9, 58], [10, 58], [11, 58], [12, 58], [13, 58], [14, 58], [15, 58], [16, 58], [17, 58], [18, 56.8], [19, 54.5], [20, 52.1], [21, 49.7], [22, 47.4], [23, 45.5], [24, 43.5], [25, 41.6], [26, 39.9], [27, 38.4], [28, 36.9], [29, 35.5], [30, 34.4], [31, 33.2], [32, 32.1], [33, 31], [34, 30.1], [35, 29.4], [36, 28.5], [37, 27.7], [38, 26.8], [39, 26.2], [40, 25.6], [41, 24.9], [42, 24.3], [43, 23.7], [44, 23], [45, 22.5], [46, 21.9], [47, 21.5], [48, 20.9], [49, 20.5], [50, 20], [51, 19.6], [52, 19], [53, 18.6], [54, 18.1], [55, 17.7], [56, 17.1], [57, 16.7], [58, 16.2], [59, 15.7], [60, 15.2], [61, 14.8], [62, 14.3], [63, 13.8], [64, 13.3]],
+    retarderKw: 4476,
     altitude: [[0, 1], [3000, 1], [4600, 0.85]],
     defaults: { spotMin: 0.7, dumpMin: 1.1 },
-    src: { specs: 'KOM980 — payload 363 t (362 874 kg), GVW 627 999 kg, EVW 265 125 kg, heaped 250 / struck 183 m³, SSDA18V170 2 495 kW net / 2 610 kW gross, 64 km/h, 4 476 kW retarding, weight 48/52 empty, 33/67 loaded, loading height 7.09 m, 59/80R63', rimpull: 'Generated from net power (brochure performance graph is an image)', retarder: 'Generated from the published 4 476 kW dynamic retarding', altitude: 'Not published — assumed no derate below 3000 m', fixed: 'Spot / dump: CAT47 p.10-20 typical fixed times (large rigid trucks)' },
-    estimate: { rimpull: true, retarder: true, altitude: true },
+    src: { specs: 'KOM980 — payload 363 t (362 874 kg), GVW 627 999 kg, EVW 265 125 kg, heaped 250 / struck 183 m³, SSDA18V170 2 495 kW net / 2 610 kW gross, 64 km/h, 4 476 kW retarding, weight 48/52 empty, 33/67 loaded, loading height 7.09 m, 59/80R63', rimpull: 'Scaled from the 930E-4 chart (Komatsu Handbook Ed.32 p.5A-39) by net power 2 495 / 1 902 kW, stall force by GVW', retarder: 'Scaled from the 930E-4 continuous retarding chart by published retarding power 4 476 / 4 026 kW', altitude: 'Not published — assumed no derate below 3000 m', fixed: 'Spot / dump: CAT47 p.10-20 typical fixed times (large rigid trucks)' },
+    estimate: { rimpull: true, retarder: true, altitude: true, dims: 'Turning radius, length and wheelbase from the 980E-4 (Komatsu Handbook Ed.32 p.5A-10/5A-12).' },
   },
   {
     id: 'cat797f', brand: 'CAT', cls: 'rigid',
     name: 'CAT 797F',
     type: 'Rigid off-highway truck',
-    emptyKg: 260690, // target GMW 623 690 − nominal payload 363 000 (chassis + body depend on the body chosen)
-    ratedPayloadKg: 363000,
+    emptyKg: 274415, // empty operating weight incl. 1/3 liner and 3 % debris — CAT47 p.10-17 / chart key p.10-82
+    ratedPayloadKg: 349275, // target payload = target GMW 623 690 − EOW 274 415 (CAT47 lists 335–363 t by body; cat.com nominal 363 t)
     gmwKg: 623690,
     heapedM3: 253, // MSD II body, SAE 2:1, 240–267 m³ by configuration (mid value)
     struckM3: 200, // 188–213 m³
-    netPowerKw: 2828,
+    netPowerKw: 2830,
     grossPowerKw: 2983,
-    engine: 'Cat C175-20',
-    topSpeedKmh: 67.6,
+    topSpeedKmh: 67.9,
     gears: 7,
-    gearSpeedsKmh: [11.3, 15.4, 20.8, 28.2, 38.2, 51.5, 67.6],
+    gearSpeedsKmh: [11.2, 14.7, 19.6, 26.6, 35.6, 48.5, 67.9], // end of each gear on the CAT47 p.10-82 rimpull chart
     driveAxle: 'rear',
-    driverWeightFracEmpty: 0.528,
+    driverWeightFracEmpty: 0.543,
     driverWeightFracLoaded: 0.667,
     loadingHeightM: 7.0,
+    engine: 'Cat C175-20 (20 cyl, 106 L)',
+    turnCircleM: 42.1, wheelbaseM: 7.2, lengthM: 15.08, dumpHeightM: 15.7, heightM: 7.71,
     widthM: 9.76, // width (operating) 9.76 m — CAT47 797F specifications; sets the default haul-road width
     tires: '59/80R63',
-    fuelTankL: 3785,
-    rimpull: null, retarder: null, retarderKw: 3760, retarderCapT: 'stall',
+    fuelTankL: 7571,
+    rimpull: [[0.5, 156], [3.7, 154.1], [6.3, 114.4], [6.8, 111.4], [7.7, 111.4], [8.1, 110.6], [9, 105.3], [10.6, 82.6], [13.5, 69.9], [14.3, 61.3], [18.2, 51.8], [19.1, 45.4], [23.5, 40.4], [25.7, 33.6], [27.6, 33.2], [32.8, 28.7], [34.4, 25], [39.1, 23.8], [44.2, 21.4], [46.5, 18.5], [60.9, 15.3], [66.5, 10], [67.9, 5.1]],
+    retarder: [[7.4, 130.5], [8, 127], [9, 121.1], [10, 115.2], [11, 109.3], [11.6, 105.8], [11.7, 91.1], [12, 90.2], [13, 87.1], [14, 84.1], [15, 81], [15.4, 79.8], [15.5, 68.6], [16, 67.8], [17, 66.1], [18, 64.5], [19, 62.9], [20, 61.2], [20.7, 60.1], [21, 49.9], [22, 48.9], [23, 48], [24, 47], [25, 46.1], [26, 45.1], [27, 44.2], [28, 43.2], [28.1, 37.4], [29, 36.9], [30, 36.3], [31, 35.8], [32, 35.2], [33, 34.7], [34, 34.1], [35, 33.5], [36, 33], [37, 32.4], [37.4, 32.2], [37.7, 27], [38, 26.9], [39, 26.7], [40, 26.4], [41, 26.2], [42, 25.9], [43, 25.6], [44, 25.4], [45, 25.1], [46, 24.9], [47, 24.6], [48, 24.4], [49, 24.1], [50, 23.9], [50.6, 23.7], [51.3, 20.5], [52, 20.4], [53, 20.2], [54, 20.1], [55, 19.9], [56, 19.7], [57, 19.6], [58, 19.4], [59, 19.3], [60, 19.1], [61, 18.9], [62, 18.8], [63, 18.6], [64, 18.5], [65, 18.3], [66, 18.1], [67, 18], [68.1, 17.8]],
     altitude: [[0, 1], [3000, 1], [4600, 0.9]],
     defaults: { spotMin: 0.7, dumpMin: 1.1 },
-    src: { specs: 'CAT797 — payload 363 t, target GMW 623 690 kg, MSD II body 240–267 m³ heaped / 188–213 m³ struck, C175-20 2 828 kW net / 2 983 kW gross, 7 gears 11.3–67.6 km/h, weight 47.2/52.8 empty, 33.3/66.7 loaded, loading height 6 998 mm, 59/80R63', rimpull: 'Generated from net power (the tech spec has no rimpull chart; the Handbook chart can replace it)', retarder: 'Generated: ≈ 3 760 kW continuous (777E ratio of retarding to net power, 1.33)', altitude: 'Assumed like other C175 engines; check the CAT Handbook altitude table', fixed: 'CAT47 p.10-20 typical fixed times' },
-    estimate: { rimpull: true, retarder: true, altitude: true, weights: 'Empty weight = target GMW − payload; heaped / struck = middle of the MSD II range.', gears: 'Only 1st (11.3) and 7th (67.6 km/h) gear speeds are printed; gears 2–6 spaced geometrically.' },
+    src: { specs: 'CAT47 p.10-17 (797F MSD II: EOW 274 415 kg, target GMW 623 690 kg, 2 830 kW net, 42.1 m clearance turning circle, 7 571 L fuel, 67.9 km/h, 45.7/54.3 empty) and CAT797 tech spec — payload 363 t, target GMW 623 690 kg, MSD II body 240–267 m³ heaped / 188–213 m³ struck, C175-20 2 828 kW net / 2 983 kW gross, 7 gears 11.3–67.6 km/h, weight 47.2/52.8 empty, 33.3/66.7 loaded, loading height 6 998 mm, 59/80R63', rimpull: 'CAT47 p.10-82 797F Rimpull-Speed-Gradeability, 59/80R63 (vector chart, digitised envelope of 1C–7D)', retarder: 'CAT47 p.10-83 797F Brake Performance, continuous grade retarding (force = GW × effective grade, digitised)', altitude: 'Assumed like other C175 engines; check the CAT Handbook altitude table', fixed: 'CAT47 p.10-20 typical fixed times' },
+    estimate: { altitude: true },
   },
 ];
 

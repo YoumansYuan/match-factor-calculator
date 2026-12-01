@@ -182,7 +182,14 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   const p9 = matchPair(T, {}, { bucketM3: 49, maxPassT: 82, setup: 'face', jobCond: 'C', conditionId: 'good' }, S9, mat, ops);
   near('4100XPC AC-90 → 980E-5: 5 passes', p9.n, 5, 0);
   const g = TRUCKS.find(t => t.id === 'kom930e5');
-  near('930E-5 generated retarding at 30 km/h = 4026 kW / v', g.retarder.find(r => r[0] === 30)[1], 4026 / (30 / 3.6) / 9.81, 0.01);
+  const interpRim = (a, v) => { for (let i = 1; i < a.length; i++) if (v <= a[i][0]) { const [x0, y0] = a[i - 1], [x1, y1] = a[i]; return y0 + (y1 - y0) * (v - x0) / (x1 - x0); } return a[a.length - 1][1]; };
+  near('930E-5 continuous retarding at 30 km/h (930E-4 chart, Komatsu Ed.32 p.5A-39) ≈ 31 t', g.retarder.find(r => r[0] === 30)[1], 31, 0.6);
+  const f7 = TRUCKS.find(t => t.id === 'cat797f');
+  near('797F rimpull at 30 km/h (CAT47 p.10-82) ≈ 31 t-force', interpRim(f7.rimpull, 30), 31, 1.5);
+  near('797F stall rimpull ≈ 1 530 kN', f7.rimpull[0][1] * 9.80665, 1530, 30);
+  near('797F retarding 7th gear at 60 km/h ≈ 19 t (GW × effective grade)', f7.retarder.filter(r => r[0] <= 60).pop()[1], 19, 0.6);
+  const k8 = TRUCKS.find(t => t.id === 'kom830e5');
+  near('830E rimpull × speed in the power range ≈ 0.88 × 1 778 kW', interpRim(k8.rimpull, 40) * 9.80665 * 40 / 3.6 / 1778, 0.88, 0.06);
 }
 
 // Frozen ground (modified Berggren / Stefan) and spring break-up
