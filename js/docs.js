@@ -1,6 +1,6 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612010219';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202612010219';
-import { steadySpeed } from './engine.js?v=202612010219';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612010220';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202612010220';
+import { steadySpeed } from './engine.js?v=202612010220';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -155,7 +155,7 @@ function drawTruckChart(t) {
   const rid = `eqr-${t.id}`, rc = document.getElementById(rid);
   if (rc) {
     if (docCharts[rid]) docCharts[rid].destroy();
-    const ret = []; let v0 = 0; t.retarder.forEach(([v, f], i) => { if (i === 0 || Math.abs(f - t.retarder[i - 1][1]) > 2) ret.push({ x: toDisp('speed', v0), y: f }); ret.push({ x: toDisp('speed', v), y: f }); v0 = v; });
+    const ret = []; let v0 = 0; t.retarder.forEach(([v, f], i) => { if (i === 0 || (v - v0 > 1.5 && Math.abs(f - t.retarder[i - 1][1]) > 2)) ret.push({ x: toDisp('speed', v0), y: f }); ret.push({ x: toDisp('speed', v), y: f }); v0 = v; });
     docCharts[rid] = new Chart(rc, { type: 'line', plugins: [trLabelPlugin], data: { datasets: [
       { label: 'Continuous retarding', data: ret, borderColor: css('--blue'), pointRadius: 0, borderWidth: 2.5, tension: 0 },
       ...resistanceSets(t, gmwT, RET_LINES, '−', maxV, g => downV(t, t.gmwKg, g)),
@@ -183,7 +183,7 @@ function drawCompare() {
     const sets = TRUCKS.map((t, i) => {
       const g = t.gmwKg / 1000; let pts;
       if (key === 'rimpull') pts = t.rimpull.map(([v, f]) => ({ x: toDisp('speed', v), y: f / g * 100 }));
-      else { pts = []; let v0 = 0; t.retarder.forEach(([v, f], k) => { if (k === 0 || Math.abs(f - t.retarder[k - 1][1]) > 2) pts.push({ x: toDisp('speed', v0), y: f / g * 100 }); pts.push({ x: toDisp('speed', v), y: f / g * 100 }); v0 = v; }); }
+      else { pts = []; let v0 = 0; t.retarder.forEach(([v, f], k) => { if (k === 0 || (v - v0 > 1.5 && Math.abs(f - t.retarder[k - 1][1]) > 2)) pts.push({ x: toDisp('speed', v0), y: f / g * 100 }); pts.push({ x: toDisp('speed', v), y: f / g * 100 }); v0 = v; }); }
       return { label: t.name, data: pts, borderColor: css(CMP_COLORS[i % CMP_COLORS.length]), pointRadius: 0, borderWidth: 2, borderDash: (t.estimate || {})[key] ? [6, 3] : [], tension: 0 };
     });
     docCharts[id] = new Chart(cv, { type: 'line', data: { datasets: sets }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: false },
