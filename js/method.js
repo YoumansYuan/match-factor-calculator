@@ -1,9 +1,9 @@
 // Method & Sources page: content (with typeset formulas and numbered in-line citations) and its search.
 // Formulas are written in a small TeX subset (js/mathml.js) and rendered as native MathML.
 // Every number quoted here must match the engine; tables marked "live" are generated from js/data/equipment.js.
-import { mb, m, texText } from './mathml.js?v=202612010355';
-import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612010355';
-import { FROST } from './season.js?v=202612010355';
+import { mb, m, texText } from './mathml.js?v=202612021801';
+import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612021801';
+import { FROST } from './season.js?v=202612021801';
 
 const T = String.raw;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -39,7 +39,7 @@ export const REFS = {
   LITVIN: 'Litvin, O. & Litvin, Y. (2020). Evaluation of effect of the excavator cycle duration on its productivity. E3S Web of Conferences 174, 01010.',
   MOLAEI: 'Molaei, F., Geimer, M. & Kolu, A. (2023). Evaluation of deterministic models for the excavator\'s theoretical productivity estimation. EC3 2023.',
   OEMT: 'Truck specifications: Cat 745 (cat.com) and 797F (AEHQ5884-09); John Deere 460 P-Tier (MT460PAU); Volvo A40 (20064352_D, A40J 20064387_B) and A60H (20062762_A) product guides; Komatsu 830E-5 (AESS924-01), 930E-5 (AESS921-01), 980E-5 (AESS932-01) brochures.',
-  OEML: 'Loader specifications: Cat 390F L (CAT47) and 385C L specalog; John Deere 870 P-Tier (ME870PAJ); Komatsu P&H 4800XPC (EN-4800XPCSP01), 4100XPC AC (EN-4100XPCAC01) and 4100XPC AC-90 (EN-4100XPCAC9001) sheets.',
+  OEML: 'Loader specifications: Cat 390F L (CAT47) and 385C L specalog; John Deere 470 P-Tier (ME470PAU), 670 P-Tier (ME670PAJ) and 870 P-Tier (ME870PAJ); Komatsu P&H 4800XPC (EN-4800XPCSP01), 4100XPC AC (EN-4100XPCAC01) and 4100XPC AC-90 (EN-4100XPCAC9001) sheets.',
   SITE: 'Site data supplied by the user: till moisture content (six samples, 4.9–14.9 %, mean 9.4 %), till in-situ density and swell planning values, haul-road elevation profiles.',
 };
 const refOrder = [];
