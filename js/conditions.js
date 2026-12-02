@@ -7,7 +7,7 @@
 //   × job efficiency (small operational delays only)
 //   × condition factor (weather visibility × dust × darkness)
 // Speed caps from visibility are applied to the haul itself, not as an efficiency.
-import { SKY, SURFACES, GRADING, MONTHLY_TEMP_C, effGrading, CRUSHED_ROCK } from './data/equipment.js?v=202612021809';
+import { SKY, SURFACES, GRADING, MONTHLY_TEMP_C, effGrading, CRUSHED_ROCK } from './data/equipment.js?v=202612021820';
 
 const rad = d => d * Math.PI / 180;
 const byId = (list, id) => list.find(x => x.id === id);
