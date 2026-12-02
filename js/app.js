@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612022008';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612022008';
-import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612022008';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612022008';
-import { renderEquipment, renderMethod } from './docs.js?v=202612022008';
-import { initVisual, updateVisual } from './visual.js?v=202612022008';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612022008';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612022008';
-import { CLIMATE } from './data/equipment.js?v=202612022008';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612022009';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612022009';
+import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612022009';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612022009';
+import { renderEquipment, renderMethod } from './docs.js?v=202612022009';
+import { initVisual, updateVisual } from './visual.js?v=202612022009';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612022009';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612022009';
+import { CLIMATE } from './data/equipment.js?v=202612022009';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -45,6 +45,7 @@ function migrate(saved) {
     ops: { ...d.ops, ...(saved.ops || {}), standby: { ...d.ops.standby, ...((saved.ops || {}).standby || {}) }, assumptions: { ...d.ops.assumptions, ...((saved.ops || {}).assumptions || {}) } },
     profile: { ...d.profile, ...(saved.profile || {}) }, target: { ...d.target, ...(saved.target || {}) }, season: { ...d.season, ...(saved.season || {}) },
   });
+  st.ops.mfUseAvailability = false; // checkbox removed 2026-12-02: main MF is always nominal, MF with availability shown beside it
   (st.loaders || []).forEach(l => { if (!l.loadingSide) l.loadingSide = 'single'; if (!l.setup) { l.setup = 'bench'; if (+l.swingDeg === 90) l.swingDeg = ''; } if (+l.benchHeightM === 4.5 && !l.benchSet) l.benchHeightM = ''; });
   if (st.material.digTm3 == null && st.material.looseTm3 != null) { // v1: loose density + swell
     const m = byId(MATERIALS, st.materialId);
