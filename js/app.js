@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612022009';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612022009';
-import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612022009';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612022009';
-import { renderEquipment, renderMethod } from './docs.js?v=202612022009';
-import { initVisual, updateVisual } from './visual.js?v=202612022009';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612022009';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612022009';
-import { CLIMATE } from './data/equipment.js?v=202612022009';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612022011';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612022011';
+import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612022011';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612022011';
+import { renderEquipment, renderMethod } from './docs.js?v=202612022011';
+import { initVisual, updateVisual } from './visual.js?v=202612022011';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612022011';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612022011';
+import { CLIMATE } from './data/equipment.js?v=202612022011';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -1104,7 +1104,7 @@ function detailedReport(c) {
   ]);
   return `<header class="pr-head"><div><small>Match Factor Calculator · detailed production scenario</small><h1>${esc(scenarioName())}</h1>
       <p>${esc(mat?.name || '')} · ${esc(dates)} · ${fmtU('len', r.totalHaulM, 0)} one-way haul · ${shiftSummary()} · ${nL} loader${nL > 1 ? 's' : ''} · ${N} trucks</p></div>
-      <div class="pr-mf"><span>Match factor</span><b>${r.mf.toFixed(2)}</b><small>${esc(verdict)}</small></div></header>
+      <div class="pr-mf"><span>Match factor</span><b>${r.mf.toFixed(2)}</b><em>with availability ${r.mfAvail.toFixed(2)}</em><small>${esc(verdict)}</small></div></header>
     <section class="pr-hero pr-hero-t">
       ${tile(`${bcU()} per day`, fmt('vol', bcmDay, 0), r.season ? 'season average per working day' : 'per working day', 'hero')}
       ${tile(`${bcU()} per shift`, fmt('vol', bcmShift, 0), `${nSh} shift${nSh > 1 ? 's' : ''}/day`)}
@@ -1176,7 +1176,7 @@ function buildReport(mode = printMode) {
   if (mode === 'tabloid') { el.innerHTML = detailedReport({ r, p, md, tgt, wf, st, o, verdict, N, nL, rise, fall, mat, kv, bcmDay, bcmShift, nSh, dates, loaderCards, truckCards, tile }); return; }
   el.innerHTML = `<header class="pr-head"><div><small>Match Factor Calculator · production scenario</small><h1>${esc(scenarioName())}</h1>
       <p>${esc(mat?.name || '')} · ${esc(dates)} · ${fmtU('len', r.totalHaulM, 0)} one-way haul · ${shiftSummary()}</p></div>
-      <div class="pr-mf"><span>Match factor</span><b>${r.mf.toFixed(2)}</b><small>${esc(verdict)}</small></div></header>
+      <div class="pr-mf"><span>Match factor</span><b>${r.mf.toFixed(2)}</b><em>with availability ${r.mfAvail.toFixed(2)}</em><small>${esc(verdict)}</small></div></header>
     <section class="pr-hero">
       ${tile(`${bcU()} per day`, fmt('vol', bcmDay, 0), r.season ? 'season average per working day' : 'per working day', 'hero')}
       ${tile(`${bcU()} per shift`, fmt('vol', bcmShift, 0), `${nSh} shift${nSh > 1 ? 's' : ''} per day · ${fmt('vol', p.tph / md.bank, 0)} ${bcU()}/operating h`)}
