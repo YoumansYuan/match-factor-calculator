@@ -1,9 +1,9 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612021834';
-import { hToClock } from './conditions.js?v=202612021834';
-import { byId } from './engine.js?v=202612021834';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612021834';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612022008';
+import { hToClock } from './conditions.js?v=202612022008';
+import { byId } from './engine.js?v=202612022008';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612022008';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -320,7 +320,7 @@ function renderSummary() {
   const w = R.warnings;
   box.innerHTML = `
     <div class="v-card verdict ${v.cls}">
-      <div class="v-mf"><span class="lbl">Match factor</span><span class="val">${R.mf.toFixed(2)}</span></div>
+      <div class="v-mf"><span class="lbl">Match factor</span><span class="val">${R.mf.toFixed(2)}</span><span class="v-mf-sub" title="Match factor on available units: truck and excavator counts × availability">${st.ops.mfUseAvailability ? `nominal ${R.mfNominal.toFixed(2)}` : `with availability ${R.mfAvail.toFixed(2)}`}</span></div>
       <div class="v-text"><h3>${v.title}</h3><p>${v.text}</p>
         <div class="mfbar"><div class="zone u"></div><div class="zone ok"></div><div class="zone o"></div><span class="pin" style="left:${pin}%"></span></div>
         <div class="mfscale"><span>too few trucks</span><span>balanced</span><span>too many</span></div>

@@ -334,6 +334,7 @@ details.sub > summary { cursor: pointer; font-size: 12px; color: var(--ink-2); f
 .verdict.u { border-left-color: var(--blue); } .verdict.o { border-left-color: var(--warn); }
 .v-mf { display: flex; flex-direction: column; align-items: center; min-width: 96px; }
 .v-mf .lbl, .v-stat .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.v-mf .v-mf-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v-mf .val { font-size: 40px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .v-sug { background: var(--panel-2); border-radius: 8px; padding: 10px 12px; }
 .v-sug p { margin: 0 0 8px; }
