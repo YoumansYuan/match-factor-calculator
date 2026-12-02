@@ -1,9 +1,9 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612021801';
-import { hToClock } from './conditions.js?v=202612021801';
-import { byId } from './engine.js?v=202612021801';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612021801';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612021803';
+import { hToClock } from './conditions.js?v=202612021803';
+import { byId } from './engine.js?v=202612021803';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612021803';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -38,7 +38,7 @@ const activeLoaders = () => api.state().loaders.map((l, i) => (+l.count > 0 ? i 
 
 // ------------------------------------------------------------------ SVG drawings (original, generic shapes)
 // ------------------------------------------------------------------ brand colours & machine drawings (original, generic side views)
-const brandOf = m => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo' }[m.brand] || 'other');
+const brandOf = m => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo', Hitachi: 'hit' }[m.brand] || 'other');
 const brandFill = m => `var(--b-${brandOf(m)})`;
 const truckColor = i => { const t = api && api.state().trucks[i]; const m = t && byId(TRUCKS, t.modelId); return m ? brandFill(m) : 'var(--accent)'; };
 const tyre = (x, y, r) => `<g class="tyre"><circle cx="${x}" cy="${y}" r="${r}" class="tw"/><circle cx="${x}" cy="${y}" r="${r - 1.2}" class="tread"/><circle cx="${x}" cy="${y}" r="${r * 0.5}" class="rim"/><circle cx="${x}" cy="${y}" r="${r * 0.18}" class="hub"/></g>`;

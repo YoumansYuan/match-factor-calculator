@@ -17,7 +17,7 @@ export const SOURCES = {
   VOLVOA40: 'Volvo A40 articulated hauler product guide, ref. 20064352_D (volvoce.com)',
   JD870: 'John Deere 870 P-Tier excavator spec sheet ME870PAJ (deere.com, 22-08)',
   JD470: 'John Deere 470 P-Tier excavator spec sheet ME470PAU (deere.com, 25-01)',
-  JD670: 'John Deere 670 P-Tier excavator spec sheet ME670PAJ (deere.com, 22-08)',
+  HIT690: 'Hitachi ZX690LC-7H excavator spec sheet KS-EN656NA-US-R (hitachicm.com, 08/2026)',
   CAT385C: 'Cat 385C L Hydraulic Excavator specalog',
   KOM32: 'Komatsu Specifications & Application Handbook, Edition 32 (2019) — excavator conversion factor p.15A-10, backhoe vs same-floor loading p.3A-131',
   MIME333: 'McGill MIME 333 Materials Handling — Ch.3 Loading & Haulage Equipment (Mitri & Sasmito)',
@@ -431,32 +431,48 @@ export const LOADERS = [
     estimate: { cycle: true, altitude: true, buckets: 'Deere\'s bucket selection chart (which bucket on which arm for each material density) is a graphic not read here — larger buckets on the 3.9 m arm may be limited to light material; check with the dealer.' },
   },
   {
-    id: 'jd670p',
-    name: 'John Deere 670 P-Tier',
+    id: 'hitzx690',
+    name: 'Hitachi ZX690LC-7H',
+    brand: 'Hitachi',
     type: 'Hydraulic excavator (backhoe)',
-    netPowerKw: 345,
-    operatingWeightKg: [69900, 69900],
+    netPowerKw: 344,
+    operatingWeightKg: [69000, 69500],
     engine: 'Isuzu 6WG1 (15.7 L), FT4',
-    swingRpm: 9.1,
+    swingRpm: 9.0,
     fuelTankL: 900,
-    buckets: [ // loading height = max dumping height; digging depth and arm length per boom/arm from the Deere spec sheet
-      { id: 'b42', label: '3.09 m³, 1370 mm (7.8 m boom, 4.2 m arm) — Deere standard', m3: 3.09, loadHeightM: 8.33, digDepthM: 9.15, stickM: 4.2 },
-      { id: 'b42s', label: '2.7 m³ (7.8 m boom, 4.2 m arm)', m3: 2.7, loadHeightM: 8.33, digDepthM: 9.15, stickM: 4.2 },
-      { id: 'b36a', label: '3.4 m³ (7.8 m boom, 3.6 m arm)', m3: 3.4, loadHeightM: 8.05, digDepthM: 8.53, stickM: 3.6 },
-      { id: 'b36b', label: '3.8 m³ (7.8 m boom, 3.6 m arm)', m3: 3.8, loadHeightM: 8.05, digDepthM: 8.53, stickM: 3.6 },
-      { id: 'me45', label: '4.5 m³ (6.8 m ME boom, 2.9 m ME arm)', m3: 4.5, loadHeightM: 7.33, digDepthM: 7.12, stickM: 2.9 },
-      { id: 'me50', label: '5.0 m³ (6.8 m ME boom, 2.9 m ME arm)', m3: 5.0, loadHeightM: 7.33, digDepthM: 7.12, stickM: 2.9 },
+    buckets: [ // Hitachi bucket selection, capacity ISO 7451 heaped; each bucket is listed for one arm; loading height = max dumping height
+      { id: 'b1219sl', label: '2.35 m³, 1219 mm (7.8 m H boom, 4.2 m semi-long arm)', m3: 2.35, loadHeightM: 8.3, digDepthM: 9.18, stickM: 4.2 },
+      { id: 'b1372sl', label: '2.58 m³, 1372 mm (7.8 m H boom, 4.2 m semi-long arm)', m3: 2.58, loadHeightM: 8.3, digDepthM: 9.18, stickM: 4.2 },
+      { id: 'b1524sl', label: '2.87 m³, 1524 mm (7.8 m H boom, 4.2 m semi-long arm)', m3: 2.87, loadHeightM: 8.3, digDepthM: 9.18, stickM: 4.2 },
+      { id: 'b1676sl', label: '3.15 m³, 1676 mm (7.8 m H boom, 4.2 m semi-long arm)', m3: 3.15, loadHeightM: 8.3, digDepthM: 9.18, stickM: 4.2 },
+      { id: 'b1829sl', label: '3.40 m³, 1829 mm (7.8 m H boom, 4.2 m semi-long arm)', m3: 3.4, loadHeightM: 8.3, digDepthM: 9.18, stickM: 4.2 },
+      { id: 'b1981sl', label: '3.72 m³, 1981 mm (7.8 m H boom, 4.2 m semi-long arm)', m3: 3.72, loadHeightM: 8.3, digDepthM: 9.18, stickM: 4.2 },
+      { id: 'b2134sl', label: '3.72 m³, 2134 mm (7.8 m H boom, 4.2 m semi-long arm)', m3: 3.72, loadHeightM: 8.3, digDepthM: 9.18, stickM: 4.2 },
+      { id: 'b1219h', label: '2.85 m³, 1219 mm (7.8 m H boom, 3.6 m H arm)', m3: 2.85, loadHeightM: 8.02, digDepthM: 8.56, stickM: 3.6 },
+      { id: 'b1372h', label: '3.15 m³, 1372 mm (7.8 m H boom, 3.6 m H arm)', m3: 3.15, loadHeightM: 8.02, digDepthM: 8.56, stickM: 3.6 },
+      { id: 'b1524h', label: '3.56 m³, 1524 mm (7.8 m H boom, 3.6 m H arm)', m3: 3.56, loadHeightM: 8.02, digDepthM: 8.56, stickM: 3.6 },
+      { id: 'b1676h', label: '4.08 m³, 1676 mm (7.8 m H boom, 3.6 m H arm)', m3: 4.08, loadHeightM: 8.02, digDepthM: 8.56, stickM: 3.6 },
+      { id: 'b1829h', label: '4.23 m³, 1829 mm (7.8 m H boom, 3.6 m H arm)', m3: 4.23, loadHeightM: 8.02, digDepthM: 8.56, stickM: 3.6 },
+      { id: 'b1981h', label: '4.42 m³, 1981 mm (7.8 m H boom, 3.6 m H arm)', m3: 4.42, loadHeightM: 8.02, digDepthM: 8.56, stickM: 3.6 },
+      { id: 'b2134h', label: '4.42 m³, 2134 mm (7.8 m H boom, 3.6 m H arm)', m3: 4.42, loadHeightM: 8.02, digDepthM: 8.56, stickM: 3.6 },
+      { id: 'b1219be', label: '3.60 m³, 1219 mm (6.8 m BE boom, 2.9 m BE arm)', m3: 3.6, loadHeightM: 7.33, digDepthM: 7.12, stickM: 2.9 },
+      { id: 'b1372be', label: '3.98 m³, 1372 mm (6.8 m BE boom, 2.9 m BE arm)', m3: 3.98, loadHeightM: 7.33, digDepthM: 7.12, stickM: 2.9 },
+      { id: 'b1524be', label: '4.49 m³, 1524 mm (6.8 m BE boom, 2.9 m BE arm)', m3: 4.49, loadHeightM: 7.33, digDepthM: 7.12, stickM: 2.9 },
+      { id: 'b1676be', label: '5.21 m³, 1676 mm (6.8 m BE boom, 2.9 m BE arm)', m3: 5.21, loadHeightM: 7.33, digDepthM: 7.12, stickM: 2.9 },
+      { id: 'b1829be', label: '5.64 m³, 1829 mm (6.8 m BE boom, 2.9 m BE arm)', m3: 5.64, loadHeightM: 7.33, digDepthM: 7.12, stickM: 2.9 },
+      { id: 'b1981be', label: '5.77 m³, 1981 mm (6.8 m BE boom, 2.9 m BE arm)', m3: 5.77, loadHeightM: 7.33, digDepthM: 7.12, stickM: 2.9 },
+      { id: 'b2134be', label: '5.92 m³, 2134 mm (6.8 m BE boom, 2.9 m BE arm)', m3: 5.92, loadHeightM: 7.33, digDepthM: 7.12, stickM: 2.9 },
     ],
-    defaultBucket: 'b36b',
+    defaultBucket: 'b1524h',
     cycleS: { A: 22, B: 26, C: 30, D: 35, E: 42 },
     altitude: [[0, 1], [3000, 1], [4600, 0.9]],
     fuelLoadFactor: 0.55,
     src: {
-      specs: 'JD670 P-Tier spec sheet ME670PAJ (22-08): 345 kW (463 hp) net @1800 rpm ISO 9249, 69 900 kg (4.2 m arm, 3.09 m³ 1370 mm bucket, 9 800 kg counterweight, 900 mm shoes), swing 9.1 rpm, fuel 900 L; 7.8 m boom + 3.6 / 4.2 m arm: max digging depth 8.53 / 9.15 m, max dumping height 8.05 / 8.33 m; 6.8 m ME boom + 2.9 m ME arm: 7.12 / 7.33 m; bucket digging force 290 kN SAE (332 ME); bucket selection guide sizes 1.5–6.2 m³',
-      cycle: '70 t class (345 kW, 70 t), between the JD 470 P-Tier and the 85–90 t class (CAT47 p.7-246/7-248 cycle chart bands)',
-      altitude: 'Not published — assumed no derate below 3000 m (same as JD 870 P-Tier)',
+      specs: 'Hitachi ZX690LC-7H spec sheet KS-EN656NA-US-R (08/2026): Isuzu 6WG1 15.7 L, 344 kW (461 hp) net ISO 9249 @1800 rpm, 69 000–69 500 kg (900 mm shoes), swing 9.0 rpm, fuel 900 L; bucket selection 1219–2134 mm on the 4.2 m semi-long / 3.6 m H / 2.9 m BE arms; working ranges BE 6.8/2.9: depth 7.12 m, dump 7.33 m; H 7.8/3.6: 8.56 / 8.02 m; H 7.8/4.2: 9.18 / 8.30 m; bucket digging force ISO 369 (BE) / 324 kN (H). Product page (hitachicm.com/us) states 347 kW (465 hp); AU brochure ZX690LCH-7 KS-EN463AU agrees on ranges.',
+      cycle: '70 t class (344 kW, 69 t): CAT47 p.7-246/7-248 cycle chart bands between the 50 t and 85–90 t classes',
+      altitude: 'Not published — assumed no derate below 3000 m',
     },
-    estimate: { buckets: 'Deere prints only the 3.09 m³ bucket in full; the other sizes come from its bucket selection guide (1.5–6.2 m³), placed on the arm that usually carries them — check with the dealer.', cycle: true, altitude: true },
+    estimate: { cycle: true, altitude: true },
   },
   {
     id: 'jd870p',
@@ -702,7 +718,7 @@ export const JOB_SWING_REF = { A: 45, B: 60, C: 90, D: 120, E: 150 };
 // Brand and class for filters and pickers (filled in for models that do not set them)
 export const TRUCK_CLASSES = [{ id: 'rigid', name: 'Rigid body trucks' }, { id: 'adt', name: 'Articulated trucks (ADT)' }];
 export const LOADER_CLASSES = [{ id: 'backhoe', name: 'Hydraulic excavators (backhoe)' }, { id: 'shovel', name: 'Shovels (rope / face shovel)' }];
-const brandFromName = n => (/^CAT\b/i.test(n) ? 'CAT' : /deere/i.test(n) ? 'John Deere' : /volvo/i.test(n) ? 'Volvo' : /komatsu/i.test(n) ? 'Komatsu' : /^P&H/.test(n) ? 'P&H' : /liebherr/i.test(n) ? 'Liebherr' : 'Other');
+const brandFromName = n => (/^CAT\b/i.test(n) ? 'CAT' : /deere/i.test(n) ? 'John Deere' : /volvo/i.test(n) ? 'Volvo' : /komatsu/i.test(n) ? 'Komatsu' : /^P&H/.test(n) ? 'P&H' : /hitachi/i.test(n) ? 'Hitachi' : /liebherr/i.test(n) ? 'Liebherr' : 'Other');
 TRUCKS.forEach(t => { t.brand = t.brand || brandFromName(t.name); t.cls = t.cls || (/articulated/i.test(t.type) ? 'adt' : 'rigid'); });
 LOADERS.forEach(l => { l.brand = l.brand || brandFromName(l.name); l.cls = l.cls || (/shovel/i.test(l.type) ? 'shovel' : 'backhoe'); });
 export const SETUPS = [

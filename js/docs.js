@@ -1,8 +1,8 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612021801';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202612021801';
-import { steadySpeed } from './engine.js?v=202612021801';
-import { DOZERS, DOZER_CLASSES, DOZER_CURVES, DOZER_CURVE_SRC, DOZER_FACTORS, DOZER_FACTOR_SRC } from './data/dozers.js?v=202612021801';
-import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612021801';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612021803';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202612021803';
+import { steadySpeed } from './engine.js?v=202612021803';
+import { DOZERS, DOZER_CLASSES, DOZER_CURVES, DOZER_CURVE_SRC, DOZER_FACTORS, DOZER_FACTOR_SRC } from './data/dozers.js?v=202612021803';
+import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612021803';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -18,7 +18,7 @@ const EQ_CLASSES = [
   { id: 'backhoe', name: 'Hydraulic excavators (backhoe)', group: 'loader' }, { id: 'shovel', name: 'Shovels (rope / face)', group: 'loader' },
   { id: 'grader', name: 'Motor graders', group: 'grader' }, ...DOZER_CLASSES,
 ];
-const brandKey = b => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo' }[b] || 'other');
+const brandKey = b => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo', Hitachi: 'hit' }[b] || 'other');
 let eqFilter = (() => { try { return JSON.parse(localStorage.getItem('mfc-eq-filter')) || {}; } catch (e) { return {}; } })();
 const saveEqFilter = () => { try { localStorage.setItem('mfc-eq-filter', JSON.stringify(eqFilter)); } catch (e) { /* ignore */ } };
 
