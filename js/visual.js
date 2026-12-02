@@ -1,9 +1,9 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612021803';
-import { hToClock } from './conditions.js?v=202612021803';
-import { byId } from './engine.js?v=202612021803';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612021803';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612021809';
+import { hToClock } from './conditions.js?v=202612021809';
+import { byId } from './engine.js?v=202612021809';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612021809';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -154,6 +154,9 @@ function sceneVisible() { const el = $('#scene-wrap'); return !!(el && el.client
 function sceneWidth() { const el = $('#scene-wrap'); const w = el ? el.clientWidth : 1000; return clamp(Math.round(w), 640, 1100); }
 const shortName = m => m.name.replace(/^(CAT|John Deere)\s+/i, '');
 const truckScale = m => clamp(Math.sqrt(m.ratedPayloadKg / 90000), 0.74, 1.3);
+// Backhoe drawn to its real size: linear size grows with the cube root of operating weight (86 t CAT 390F L = 1).
+// Rope shovels keep their own drawing (true scale would not fit the scene).
+const loaderScale = m => (m.cls === 'shovel' || !m.operatingWeightKg ? 1 : clamp(Math.cbrt(m.operatingWeightKg[0] / 86000), 0.7, 1.2));
 
 function buildScene() {
   const svg = $('#scene'); if (!svg || !sceneVisible()) return;
@@ -173,9 +176,10 @@ function buildScene() {
   st.trucks.forEach((t, i) => { for (let k = 0; k < (+t.count || 0); k++) line.push(i); });
   const tm = k => byId(TRUCKS, st.trucks[line[k]].modelId);
   const exG = (i, x, y, pose, lblY) => {
-    const m = byId(LOADERS, st.loaders[i].modelId);
+    const m = byId(LOADERS, st.loaders[i].modelId), ls = loaderScale(m);
+    if (lblY < 0) lblY = Math.round(lblY * ls);
     return `<g class="hot ex" data-pop="loader:${i}" tabindex="0" role="button" aria-label="Change excavator: ${esc(m.name)} (${setupOf(i) === 'bench' ? 'on a bench' : 'on the floor'})" transform="translate(${x},${y})">
-      ${loaderSVG(m, pose)}<text class="lbl-sm" x="0" y="${lblY}" text-anchor="middle">${esc(m.name)}</text></g>`;
+      <g transform="scale(${ls.toFixed(3)})">${loaderSVG(m, pose)}</g><text class="lbl-sm" x="0" y="${lblY}" text-anchor="middle">${esc(m.name)}</text></g>`;
   };
   // loading stations, left to right; each takes the next truck in the line
   let ex = '', pads = '', cursor = toe;
