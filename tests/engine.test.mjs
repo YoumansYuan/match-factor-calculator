@@ -218,7 +218,8 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   near('… fill × (1 − 0.15 × 0.5 × 0.71)', fe.fillMult, 1 - 0.15 * 0.5 * fm.strength, 1e-9);
   near('no frost depth → no effect', frostEffect({ setup: 'bench', benchHeightM: 4 }, { frostDepthM: 0, frostStrength: 1 }, {}).cycleMult, 1, 0);
   const mix = dayMix(climateMonth(3, 0), 30, 20), thaw = mix.find(t => t.key === 'thaw');
-  near('break-up days enter the April day mix', thaw ? thaw.days : 0, 20, 1e-6);
+  const fogA = mix.find(t => t.key === 'fog')?.days || 0; // fog days come out of the same dry days first
+  near('break-up days enter the April day mix (20 − fog days)', thaw ? thaw.days : 0, 20 - fogA, 1e-6);
   near('… and the day mix still sums to the month', mix.reduce((a, t) => a + t.days, 0), 30, 1e-6);
 }
 
