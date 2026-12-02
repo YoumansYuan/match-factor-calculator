@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=202612021825">
+  <link rel="stylesheet" href="css/styles.css?v=202612021834">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -89,7 +89,7 @@
 <dialog id="climate-dlg" class="pop" aria-labelledby="climate-title">
   <div class="pop-head"><h3 id="climate-title">Monthly climate — Fording River</h3><button class="link" id="climate-close" aria-label="Close">×</button></div>
   <div class="pop-body">
-    <p class="note">Station: Environment Canada <b>Fording River Cominco</b> (climate ID 1152899, 1,585 m), daily records 1970–2007. Blank = station median (hover a box to see its P10 / P90). An edited value moves the whole P10–P90 range with it. Temperatures are corrected from the station to the haul-road elevation (−0.6 °C per 100 m). <b>Heavy-snow days</b> = snow days that are part of a storm totalling ≥ 5 cm (consecutive snow days added up). <b>Dense-fog days</b>: no Elk Valley station records visibility; the default is Cranbrook airport (940 m, days with ≥ 3 h below 1 km visibility), which likely under-states mountain fog — please replace it with your site's experience.</p>
+    <p class="note">Station: Environment Canada <b>Fording River Cominco</b> (climate ID 1152899, 1,585 m), daily records 1970–2007. Blank = station median (hover a box to see its P10 / P90). An edited value moves the whole P10–P90 range with it. Temperatures are corrected from the station to the haul-road elevation (−0.6 °C per 100 m). <b>Heavy-snow days</b> = snow days that are part of a storm totalling ≥ 5 cm (consecutive snow days added up). <b>Dense-fog days</b> (fog only, snow excluded): site values — September–November from site shift reports, other months estimated from site experience (no Elk Valley station records visibility).</p>
     <div class="tblwrap"><table class="tbl climate-tbl"><thead><tr id="climate-head"></tr></thead><tbody id="climate-rows"></tbody></table></div>
     <div class="grid g3" style="margin-top:10px">
       <label>Hours lost per dense-fog day <span class="u">h</span><input type="number" step="1" min="0" data-bind="season.fogStopH" title="Hours of the working day when trucks are stood down because visibility is too low"></label>
@@ -353,7 +353,7 @@
   Planning-level estimates only — calibrate against site time studies and dispatch data. Equipment names are trademarks of their owners; this tool is independent and not affiliated with any manufacturer.
 </footer>
 
-<script type="module" src="js/app.js?v=202612021825"></script>
+<script type="module" src="js/app.js?v=202612021834"></script>
 <div id="print-report" aria-hidden="true"></div>
 </body>
 </html>

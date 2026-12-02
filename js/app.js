@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612021825';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612021825';
-import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612021825';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612021825';
-import { renderEquipment, renderMethod } from './docs.js?v=202612021825';
-import { initVisual, updateVisual } from './visual.js?v=202612021825';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612021825';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612021825';
-import { CLIMATE } from './data/equipment.js?v=202612021825';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612021834';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612021834';
+import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612021834';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612021834';
+import { renderEquipment, renderMethod } from './docs.js?v=202612021834';
+import { initVisual, updateVisual } from './visual.js?v=202612021834';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612021834';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612021834';
+import { CLIMATE } from './data/equipment.js?v=202612021834';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -19,7 +19,7 @@ const DEFAULTS = {
   trucks: [{ modelId: 'cat745', count: 6, conditionId: 'good', availabilityPct: '', payloadKg: '', bodyFillPct: '', spotMin: '', dumpMin: '' }],
   target: { volume: '', basis: 'auto' },
   // seasonal schedule: month-by-month weather from the site climate, from the work date (start) to the end date or the target
-  season: { on: true, end: '', level: 0, climate: {}, fogStopH: 6, checkDay: false, checkDate: '' },
+  season: { on: true, end: '', level: 0, climate: {}, fogStopH: 4, checkDay: false, checkDate: '' },
   profile: { segmentM: 100, loadAreaM: 50, dumpAreaM: 50, reverse: false, points: null, name: '' },
   ops: { shiftPattern: 'daynight', shiftStart: '07:00', shiftEnd: '19:00', nightStart: '19:00', nightEnd: '07:00', shiftsPerDay: 2, daysPerYear: 300, nonProdMin: 60, jobEffMin: 55,
     standby: { faceMin: 20, blastMin: 15, relocMin: 10, fuelMin: 15 }, assumptions: { dustEffLoss: 0.08, dustCapKmh: 40, darkEffLoss: 0.05 }, bunching: 1, passRule: 'third', loadTimeMethod: 'n', travelModel: 'sim', mfUseAvailability: false,

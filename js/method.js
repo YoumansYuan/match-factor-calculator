@@ -1,9 +1,9 @@
 // Method & Sources page: content (with typeset formulas and numbered in-line citations) and its search.
 // Formulas are written in a small TeX subset (js/mathml.js) and rendered as native MathML.
 // Every number quoted here must match the engine; tables marked "live" are generated from js/data/equipment.js.
-import { mb, m, texText } from './mathml.js?v=202612021825';
-import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612021825';
-import { FROST } from './season.js?v=202612021825';
+import { mb, m, texText } from './mathml.js?v=202612021834';
+import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612021834';
+import { FROST } from './season.js?v=202612021834';
 
 const T = String.raw;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -26,7 +26,7 @@ export const REFS = {
   SME66: 'SME Mining Engineering Handbook, 3rd ed. (2011), ch. 6.6 Comparison of surface mining methods — binomial availability of shovel–truck fleets (Table 6.6-2).',
   SME49: 'SME Mining Engineering Handbook, 3rd ed. (2011), ch. 4.9 Cost estimating for surface mines — Examples 3 and 4 (loader–truck cycle).',
   TANNANT: 'Tannant, D. D. & Regensburg, B. (2001). Guidelines for Mine Haul Road Design. School of Mining and Petroleum Engineering, University of Alberta.',
-  ECCC: 'Environment and Climate Change Canada. Historical climate data: Fording River Cominco (Climate ID 1152899, 1,585 m), daily data 1970–2007 and 1981–2010 normals; Cranbrook A hourly visibility 1985–2012. climate.weather.gc.ca.',
+  ECCC: 'Environment and Climate Change Canada. Historical climate data: Fording River Cominco (Climate ID 1152899, 1,585 m), daily data 1970–2007 and 1981–2010 normals. climate.weather.gc.ca.',
   NOAA: 'NOAA Global Monitoring Laboratory. Solar calculation details (sunrise/sunset approximation, equation of time, solar declination).',
   PAVINT: 'Pavement Interactive. Frost action — modified Berggren formula and frost-depth calculation (thermal conductivity, latent heat, n-factors, λ coefficient). pavementinteractive.org.',
   KERSTEN: 'Kersten, M. S. (1949). Thermal Properties of Soils. University of Minnesota Engineering Experiment Station, Bulletin 28.',
@@ -215,11 +215,11 @@ ${E(T`f_{surf} = 1 - e_s \cdot k`, { title: 'Road surface hard to read', where: 
 <p class="m-src">Weather, visibility, dust, darkness and machine-condition values are planning estimates (no OEM data); edit them under Advanced assumptions when site time studies are available. Availability presets fall in the SME range of 85–95 % for well-maintained mobile equipment ${c('SME104')}.</p>
 `, 'weather visibility fog rain snow speed cap efficiency machine condition availability power factor worn new'),
 S('season', '15. Seasonal schedule and finish window', `
-<p>Climate comes from Environment Canada station <b>Fording River Cominco</b> (1,585 m, at the Fording River operation): for every month, the 10th, 50th and 90th percentile of the daily records 1970–2007 of mean temperature, days with precipitation ≥ 0.2 mm, days with snowfall ≥ 0.2 cm, heavy-snow days and days with snow on the ground ${c('ECCC')}. A heavy-snow day is a snow day in a storm of ≥ 5 cm in total (consecutive snow days added up). Dense-fog days (≥ 3 h below 1 km visibility) come from Cranbrook airport, the nearest station recording visibility; they probably under-state mountain fog, so enter site values. Every monthly value can be edited.</p>
+<p>Climate comes from Environment Canada station <b>Fording River Cominco</b> (1,585 m, at the Fording River operation): for every month, the 10th, 50th and 90th percentile of the daily records 1970–2007 of mean temperature, days with precipitation ≥ 0.2 mm, days with snowfall ≥ 0.2 cm, heavy-snow days and days with snow on the ground ${c('ECCC')}. A heavy-snow day is a snow day in a storm of ≥ 5 cm in total (consecutive snow days added up). Dense-fog days (fog only, snow excluded) are site values: September–November from site shift reports, the other months estimated from site experience; the slider range is ±50 % around them (estimate). No Elk Valley station records visibility (Cranbrook airport shows almost no fog days, far too few for the mine). Every monthly value can be edited.</p>
 ${E(T`T_{road} = T_{station} - 0.006 \cdot (\bar{z} - 1585)`, { title: 'Temperature at the haul road', where: [[T`\bar{z}`, 'mean haul-road elevation of the profile', 'm'], [T`0.006`, 'environmental lapse rate', '°C/m']] })}
 ${E(T`x(L) = x_{50} + (x_{90} - x_{50}) \, L \quad (L \ge 0) \qquad x(L) = x_{50} + (x_{50} - x_{10}) \, L \quad (L < 0)`, { title: 'Weather slider', where: [[T`L`, 'slider from −1 (optimistic) through 0 (typical) to +1 (cautious)', '—'], [T`x_{10}, x_{50}, x_{90}`, 'percentiles of each monthly value (for temperature the cautious end is the cold P10)', '—']], note: 'Chance that a year is worse (cautious side) or better (optimistic side) ≈ 50 − 40·|L| %. Months are independent, so a whole cautious year is rarer than 1 in 10.' })}
 ${tbl(['Day type', 'From', 'Sky', 'Road surface'], [
-  ['Dense fog', 'dry days', 'Fog (hours lost per fog day, default 6 h)', 'unchanged'], ['Heavy snow', 'storm ≥ 5 cm', 'Snowing', 'Loose snow'], ['Light snow', 'other snowfall days', 'Overcast', 'Packed snow'],
+  ['Dense fog', 'dry days', 'Fog (hours lost per fog day, default 4 h)', 'unchanged'], ['Heavy snow', 'storm ≥ 5 cm', 'Snowing', 'Loose snow'], ['Light snow', 'other snowfall days', 'Overcast', 'Packed snow'],
   ['Rain', 'precipitation days − snowfall days', 'Rain', 'Wet'], ['Snow on the ground', 'dry days with snow cover', 'Clear', 'Packed snow'], ['Break-up', 'dry and packed days in spring, section 17', 'Clear', 'Spring thaw'], ['Dry', 'the rest', 'Clear', 'Dry (dust rule)']])}
 ${E(T`P_{month} = \sum_{d} s_d \, P_{day,d} \qquad D_{work,month} = D_{month} \cdot \frac{D_y}{365}`, { title: 'Month-by-month production', where: [[T`s_d`, 'share of the month that is day type d', '—'], [T`P_{day,d}`, 'production per working day for that day type (full calculation, same fleet)', 't/d']] })}
 <p><b>Finish window.</b> The schedule is run at the optimistic end (L = −1) and the cautious end (L = +1); the one-page report shows the two finish dates as a window, with the plan at the current slider position marked, so a target date anywhere inside the window can be chosen. Headline production is the average per working day over the schedule; cycle, speeds, MF, fuel and the time waterfall are shown for the most common day type. The Production schedule tab lists every month (rate per working day, period total, cumulative, % of target, snow and fog days).</p>
@@ -278,7 +278,7 @@ S('defaults', '23. Default values and assumptions', tbl(['Input', 'Default', 'Ba
   ['Retarder heat derate', '1 % per °C above 32 °C', `${c('TANNANT')}`], ['First-pass fraction (Komatsu)', '0.2', `${c('KOM32', 'p.15A-14')}`],
   ['Site / downhill speed limit', '70 km/h / 35 km/h below −3 %', 'site rule'], ['Segment length; load / dump areas', '100 m; 50 m each', 'noise filter'],
   ['Road type; grading; water truck', 'firm dirt road 2.5 %; once per shift; yes', `${c('CAT47', 'p.30-2')}`], ['Grader', `CAT 16M, 85 % available, 75 % on the haul road`, `${c('SME104')}`],
-  ['Frost', `exposure ${FROST.exposeDays} d, cycle +${FROST.cycleMax * 100} %, fill −${FROST.fillMax * 100} % at full frost`, `${c('FM5434')}${c('PAVINT')}`], ['Fog day', '6 h lost', 'estimate'],
+  ['Frost', `exposure ${FROST.exposeDays} d, cycle +${FROST.cycleMax * 100} %, fill −${FROST.fillMax * 100} % at full frost`, `${c('FM5434')}${c('PAVINT')}`], ['Fog day', '4 h lost', 'site experience'],
   ['Lapse rate', '0.006 °C/m', 'environmental lapse rate'], ['Weather slider', '0 = median year', `${c('ECCC')}`]]), 'defaults assumptions parameters advanced settings values'),
 S('validation', '24. Validation', `<ul class="m-checks">
 <li>MIME 333 Ch.3 Example 1 (4 × 994H, 10 × 789C, 30 × 793F): MF = 1.125 ✔ ${c('MIME3')}</li>
