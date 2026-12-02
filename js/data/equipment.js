@@ -834,6 +834,12 @@ export const LOADER_CLASSES = [{ id: 'backhoe', name: 'Hydraulic excavators (bac
 const brandFromName = n => (/^CAT\b/i.test(n) ? 'CAT' : /deere/i.test(n) ? 'John Deere' : /volvo/i.test(n) ? 'Volvo' : /komatsu/i.test(n) ? 'Komatsu' : /^P&H/.test(n) ? 'P&H' : /hitachi/i.test(n) ? 'Hitachi' : /liebherr/i.test(n) ? 'Liebherr' : 'Other');
 TRUCKS.forEach(t => { t.brand = t.brand || brandFromName(t.name); t.cls = t.cls || (/articulated/i.test(t.type) ? 'adt' : 'rigid'); });
 LOADERS.forEach(l => { l.brand = l.brand || brandFromName(l.name); l.cls = l.cls || (/shovel/i.test(l.type) ? 'shovel' : 'backhoe'); });
+// Picker / list order (user 2026-12-02): by brand A–Z, then biggest first (operating weight / GMW).
+const bySize = size => (a, b) => a.brand.localeCompare(b.brand) || size(b) - size(a);
+// Excavators: operating weight to the nearest tonne, ties by net power (ZX490 above ZX470); shovels: largest dipper.
+LOADERS.sort(bySize(l => l.cls === 'shovel' ? Math.max(...l.buckets.map(b => b.m3))
+  : Math.round((l.operatingWeightKg ? l.operatingWeightKg[0] : 0) / 1000) * 1000 + (l.netPowerKw || 0)));
+TRUCKS.sort(bySize(t => t.gmwKg || t.netPowerKw || 0));
 export const SETUPS = [
   { id: 'bench', name: 'On a bench above the truck (top loading)', short: 'On bench', swingDeg: 60, dumpCol: 'normal',
     note: 'Excavator digs the face below its tracks (digging depth ≈ bench height) and dumps down into a truck on the lower level: low lift, good view of the body, short swing. Bench ≈ truck rail height and not higher than the stick length (CAT; Terex O&K). Komatsu 3A-131: for backhoes the bench should not exceed the dump-body height for efficient loading.' },
