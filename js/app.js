@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612030116';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612030116';
-import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612030116';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612030116';
-import { renderEquipment, renderMethod } from './docs.js?v=202612030116';
-import { initVisual, updateVisual } from './visual.js?v=202612030116';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612030116';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612030116';
-import { CLIMATE } from './data/equipment.js?v=202612030116';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612030119';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612030119';
+import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612030119';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612030119';
+import { renderEquipment, renderMethod } from './docs.js?v=202612030119';
+import { initVisual, updateVisual } from './visual.js?v=202612030119';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612030119';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612030119';
+import { CLIMATE } from './data/equipment.js?v=202612030119';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {

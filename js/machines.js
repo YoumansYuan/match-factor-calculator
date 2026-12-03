@@ -131,12 +131,12 @@ export function loaderScale(m) {
 // reach = bucket centre x; rear / front = footprint ends; top = highest point (all at scale 1, drawing units)
 export const loaderGeom = (m, pose = 'dump') => (m.cls === 'shovel'
   ? { reach: 131, rear: -64, front: 50, top: -158 }
-  : { reach: 70, rear: -33, front: 27, top: pose === 'low' ? -52 : -86 });
+  : { reach: 63, rear: -33, front: 27, top: pose === 'low' ? -52 : -86 });
 
 const POSES = {
   // boom foot F, knee K, apex A (stick pivot), bucket pin P
-  dump: { F: [6, -16], K: [22, -66], A: [41, -84], P: [62, -60] },
-  low: { F: [6, -16], K: [26, -52], A: [50, -44], P: [62, -15] },
+  dump: { F: [6, -16], K: [22, -66], A: [41, -84], P: [71, -58] },
+  low: { F: [6, -16], K: [26, -52], A: [50, -44], P: [71, -13] },
 };
 function excavatorSVG(m, pose = 'dump') {
   const c = fill(m), b = brandOf(m), { F, K, A, P } = POSES[pose] || POSES.dump;
@@ -169,16 +169,17 @@ function excavatorSVG(m, pose = 'dump') {
   const d = [P[0] - A[0], P[1] - A[1]], L = Math.hypot(...d), u = [d[0] / L, d[1] / L], T = [A[0] - u[0] * 7, A[1] - u[1] * 7];
   const stick = `<path d="${beam(T, P, 7, 4.6)}" fill="${c}" class="pnl"/><path d="${beam(lerp(T, P, 0.15), lerp(T, P, 0.85), 2)}" class="shade"/>
     ${cyl(lerp(K, A, 0.25).map((v, i) => v + [-1, -3.5][i]), T, 3)}
-    ${cyl(lerp(T, P, 0.22).map((v, i) => v + [u[1] * -3, u[0] * 3][i]), [P[0] + 4, P[1] - 2.5], 2.6)}
+    ${cyl(lerp(T, P, 0.22).map((v, i) => v + [u[1] * -3, u[0] * 3][i]), [P[0] - 4, P[1] - 3], 2.6)}
     ${pin(A, 1.8)}${pin(T, 1.4)}`;
-  // bucket (mouth up, holding a load): pin at P, link to the cylinder rod
+  // backhoe bucket, curled and holding a load: pin on the far (outer) side, lip and teeth curl back towards the machine
+  // (the same shape mirrored would be a front shovel — user 2026-12-03)
   const bx = P[0], by = P[1];
-  const bucket = `<g transform="translate(${f(bx)},${f(by)})">
+  const bucket = `<g transform="translate(${f(bx)},${f(by)}) scale(-1,1)">
       <path class="ex-bload" d="M-1,-1 Q8,-10 17,1 Z"/>
       <path d="M-1.5,-1 L1,11 Q3,16 9,16.5 L13,15.5 L17.5,2 L15,0 Z" class="bucket"/>
       <path d="M1.4,3 Q4,13 10,14" class="shade-line"/>
       <path d="M17.5,2 L19.8,0.4 L17.8,4.2 Z M16.6,5.2 L18.9,3.8 L16.8,7.6 Z M15.6,8.4 L17.8,7 L15.7,10.8 Z" class="tooth"/>
-      <path d="M0,0 L4,-2.5" class="link"/>${pin([0, 0], 1.6)}</g>`;
+      <path d="M0,0 L4,-3" class="link"/>${pin([0, 0], 1.6)}</g>`;
   // cab (operator side faces the viewer, so it sits in front of the boom foot)
   const cab = `
     <path d="M2,-15 L2,-34 Q2,-36 4,-36 L13.5,-36 L16.5,-30 L16.5,-15 Z" fill="${c}" class="pnl"/>
