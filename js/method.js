@@ -1,9 +1,9 @@
 // Method & Sources page: content (with typeset formulas and numbered in-line citations) and its search.
 // Formulas are written in a small TeX subset (js/mathml.js) and rendered as native MathML.
 // Every number quoted here must match the engine; tables marked "live" are generated from js/data/equipment.js.
-import { mb, m, texText } from './mathml.js?v=202612031600';
-import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612031600';
-import { FROST } from './season.js?v=202612031600';
+import { mb, m, texText } from './mathml.js?v=202612031827';
+import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612031827';
+import { FROST } from './season.js?v=202612031827';
 
 const T = String.raw;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -271,13 +271,14 @@ S('equipment', '22. Equipment data', `<ul>
 <li><b>Loaders</b>: bucket/stick rows carry stick length and max digging depth from the OEM range tables ${c('CAT47', 'p.7-116')}${c('OEML')}; rope-shovel dippers carry SAE struck volume, rated payload per pass and dump height.</li>
 <li><b>Graders</b>: CAT 14M3, 16M3, 18M3, 24M full specifications ${c('CAT47', 'p.11-17/18')}.</li></ul>`, 'equipment data sources digitised curves generated estimate OEM spec sheet dozer bulldozer D11 D10 D9 D8 D6 854K blade ripper dozing production'),
 S('defaults', '23. Default values and assumptions', tbl(['Input', 'Default', 'Basis'], [
-  ['Shifts', 'day 07:00–19:00 + night 19:00–07:00', 'site practice; editable'], ['Working days per year', '365', 'planning value (user 2026-12-03: site works every day)'], ['Meetings / shift change', '60 min per shift', 'planning value'],
+  ['Shifts', 'day 07:00–19:00 + night 19:00–07:00', 'site practice; editable'], ['Working days per year', '365', 'site works every day; editable'], ['Meetings / shift change', '60 min per shift', 'planning value'],
   ['Standby: face / blast / relocation / fuelling', '20 / 15 / 10 / 15 min per shift', 'planning values'], ['Job efficiency', `55 min/h ${c('KOM32')}${c('SME104')}`, 'handbooks (SME E 0.75–0.90)'],
   ['Dust loss / heavy-dust cap / darkness loss', '8 % / 40 km/h / 5 %', 'estimates'], ['Bunching factor', '1.0', 'no discount'], ['Pass rule', `≥ ⅓ bucket ${c('BURT07')}`, 'rule of thumb'],
   ['Travel model', 'rimpull simulation, ≤ 5 m steps', `${c('MIMEFS')}`], ['Rotating-mass factor / braking', '1.05 / 0.6 m/s²', 'estimates'], ['Idle load factor', '0.15', 'estimate'],
   ['Retarder heat derate', '1 % per °C above 32 °C', `${c('TANNANT')}`], ['First-pass fraction (Komatsu)', '0.2', `${c('KOM32', 'p.15A-14')}`],
   ['Site / downhill speed limit', '70 km/h / 35 km/h below −3 %', 'site rule'], ['Segment length; load / dump areas', '100 m; 50 m each', 'noise filter'],
-  ['Road type; grading; water truck', 'firm dirt road 2.5 %; once per shift; yes', `${c('CAT47', 'p.30-2')}`], ['Grader', `CAT 16M, 85 % available, 75 % on the haul road`, `${c('SME104')}`],
+  ['Road type; grading; water truck', 'firm dirt road 2.5 %; once per shift; yes', `${c('CAT47', 'p.30-2')}`], ['Grader', `CAT 16M, 85 % available, 75 % on the haul road`, `${c('SME104')}`], ['Crushed rock on snow and ice; road width', 'yes (scraper); auto = 3.5 × widest truck', 'site practice; estimate'],
+  ['Starting fleet and material', '1 × CAT 390F L (bench, single-side loading) + 6 × CAT 745; till', 'example scenario; edit freely'],
   ['Frost', `exposure ${FROST.exposeDays} d, cycle +${FROST.cycleMax * 100} %, fill −${FROST.fillMax * 100} % at full frost`, `${c('FM5434')}${c('PAVINT')}`], ['Fog day', '4 h lost', 'site experience'],
   ['Lapse rate', '0.006 °C/m', 'environmental lapse rate'], ['Weather slider', '0 = median year', `${c('ECCC')}`]]), 'defaults assumptions parameters advanced settings values'),
 S('validation', '24. Validation', `<ul class="m-checks">
