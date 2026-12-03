@@ -604,7 +604,6 @@ details.sub > summary { cursor: pointer; font-size: 12px; color: var(--ink-2); f
 .m-toc a.toc-part { padding-left: 8px; margin-top: 6px; font-weight: 600; }
 .m-toc a:hover { background: var(--panel-2); }
 .m-toc a.on { background: var(--panel-2); color: var(--accent-ink); font-weight: 600; }
-.m-toc .m-lock { margin-top: 10px; align-self: flex-start; padding: 4px 8px; font-size: 12px; }
 .m-body { min-width: 0; max-width: 900px; }
 .m-part { margin: 34px 0 6px; padding-bottom: 6px; border-bottom: 2px solid var(--line); scroll-margin-top: calc(var(--hdr-h, 0px) + 12px); }
 .m-sec { padding: 4px 0 10px; scroll-margin-top: calc(var(--hdr-h, 0px) + 12px); }
@@ -612,10 +611,6 @@ details.sub > summary { cursor: pointer; font-size: 12px; color: var(--ink-2); f
 .m-terms { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 6px 0; }
 .m-terms dt { font-weight: 600; } .m-terms dd { margin: 0; color: var(--muted); }
 .m-flow { padding-left: 22px; } .m-flow li { margin: 4px 0; }
-.m-gate { max-width: 440px; margin: 60px auto; padding: 26px 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: center; }
-.m-gate-form { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
-.m-gate-form input { flex: 1; max-width: 220px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; }
-.m-gate-err { color: #c0392b; margin-top: 10px; }
 
 /* Method page: header, search, equations, citations */
 .m-body { max-width: 920px; }

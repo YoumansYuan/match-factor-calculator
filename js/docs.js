@@ -1,8 +1,8 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612031827';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202612031827';
-import { steadySpeed } from './engine.js?v=202612031827';
-import { DOZERS, DOZER_CLASSES, DOZER_CURVES, DOZER_CURVE_SRC, DOZER_FACTORS, DOZER_FACTOR_SRC } from './data/dozers.js?v=202612031827';
-import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612031827';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612031833';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202612031833';
+import { steadySpeed } from './engine.js?v=202612031833';
+import { DOZERS, DOZER_CLASSES, DOZER_CURVES, DOZER_CURVE_SRC, DOZER_FACTORS, DOZER_FACTOR_SRC } from './data/dozers.js?v=202612031833';
+import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612031833';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -299,9 +299,8 @@ export function renderEquipment(el) {
 }
 
 export function renderMethod(el) {
-  if (!methodUnlocked()) { el.innerHTML = methodGate(); wireGate(el); return; }
   const chips = SEARCH_SUGGEST.map(t => `<button type="button" class="m-chip" data-q="${esc(t)}">${esc(t)}</button>`).join('');
-  el.innerHTML = `<div class="m-layout"><nav class="m-toc" aria-label="Contents"><b>Contents</b><div class="m-toc-links"></div><button class="link m-lock">Lock page</button></nav>
+  el.innerHTML = `<div class="m-layout"><nav class="m-toc" aria-label="Contents"><b>Contents</b><div class="m-toc-links"></div></nav>
   <div class="m-body">
     <header class="m-head"><h2>Method &amp; sources</h2>
       <p class="m-lede">How every number in the calculator is produced: the formulas in the order the engine applies them, the default values, and where each one comes from. Numbers in square brackets are citations; hover one to see the source, click it to jump to the reference list.</p></header>
@@ -328,7 +327,6 @@ export function renderMethod(el) {
     const t = el.querySelector(a.getAttribute('href')); if (!t) return;
     e.preventDefault(); go(t, !a.closest('.m-toc'));
   });
-  el.querySelector('.m-lock').onclick = () => { try { localStorage.removeItem('mfc-method-ok'); } catch (e) { /* ignore */ } renderMethod(el); };
   // highlight the section in view
   const links = [...tocLinks.querySelectorAll('a')];
   const obs = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) links.forEach(a => { const on = a.getAttribute('href') === `#${x.target.id}`; a.classList.toggle('on', on); if (on) keepInView(a); }); }), { rootMargin: '-30% 0px -60% 0px' });
@@ -408,20 +406,3 @@ function wireCiteTips(el) {
   window.addEventListener('scroll', hide, { passive: true });
 }
 
-// Simple page lock (not real security: the site is public and its source can be read)
-const METHOD_KEY = 'WVk='; // base64 of the password
-function methodUnlocked() { try { return localStorage.getItem('mfc-method-ok') === '1'; } catch (e) { return false; } }
-function methodGate() {
-  return `<div class="m-gate"><h2>Method &amp; sources</h2><p>This page is password protected. <b>Contact Youmans for the password.</b></p>
-    <form class="m-gate-form"><input type="password" class="m-pw" placeholder="Password" aria-label="Password" autocomplete="off"><button class="btn" type="submit">Open</button></form><p class="m-gate-err" hidden>Wrong password.</p></div>`;
-}
-function wireGate(el) {
-  const f = el.querySelector('.m-gate-form');
-  f.onsubmit = e => {
-    e.preventDefault();
-    const v = el.querySelector('.m-pw').value.trim();
-    let ok = false; try { ok = btoa(v) === METHOD_KEY; } catch (err) { ok = false; }
-    if (ok) { try { localStorage.setItem('mfc-method-ok', '1'); } catch (err) { /* ignore */ } renderMethod(el); }
-    else el.querySelector('.m-gate-err').hidden = false;
-  };
-}
