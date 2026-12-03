@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612030121';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612030121';
-import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612030121';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612030121';
-import { renderEquipment, renderMethod } from './docs.js?v=202612030121';
-import { initVisual, updateVisual } from './visual.js?v=202612030121';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612030121';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612030121';
-import { CLIMATE } from './data/equipment.js?v=202612030121';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612031557';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612031557';
+import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612031557';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612031557';
+import { renderEquipment, renderMethod } from './docs.js?v=202612031557';
+import { initVisual, updateVisual } from './visual.js?v=202612031557';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612031557';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612031557';
+import { CLIMATE } from './data/equipment.js?v=202612031557';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -756,6 +756,10 @@ function schedTip(r, s) {
     <div class="st-h">Frozen ground</div><table>${frostMat() ? `${row('Frost depth at the dig face', `${fmt('len', r.frostM, 1)} ${unit('len')}`)}${row('Face frozen (first excavator)', `${(r.frozenShare * 100).toFixed(0)} %`)}` : row('Dig face', 'frost effect off')}${row('Road frost depth (rock fill)', `${fmt('len', r.roadFrostM, 1)} ${unit('len')}`)}</table>
     <div class="st-h">Progress</div><table>${row(`Moved this month`, `${fmt('vol', r.t / md.bank, 0)} ${bcU()}`)}${row('Cumulative', `${fmt('vol', r.cum / md.bank, 0)} ${bcU()}${s.target ? ` · ${(r.cum / s.target * 100).toFixed(0)} % of target` : ''}`)}</table>`;
 }
+// Fixed axis for the month bar charts (bank m³ per working day, SI), kept per browser so it survives opening another scenario
+const AXIS_KEY = 'mfc-axis-lock';
+function axisLock() { try { const o = JSON.parse(localStorage.getItem(AXIS_KEY) || 'null'); return o && o.hi > o.lo ? o : null; } catch { return null; } }
+function setAxisLock(o) { try { if (o) localStorage.setItem(AXIS_KEY, JSON.stringify(o)); else localStorage.removeItem(AXIS_KEY); } catch { /* storage blocked */ } }
 function renderSchedule() {
   const el = $('#sched-out'); if (!el) return;
   const s = schedRows();
@@ -763,8 +767,16 @@ function renderSchedule() {
   const { rows, md } = s, bc = t => fmt('vol', t / md.bank, 0), lc = t => fmt('vol', t / md.loose, 0);
   // zoomed axis: from just below the lowest month to just above the highest, so month-to-month changes are visible
   const vals = rows.map(r => toDisp('vol', r.tpd / md.bank)), avgV = toDisp('vol', s.avg / md.bank);
-  const vmin = Math.min(...vals), vmax = Math.max(...vals), span = Math.max(vmax - vmin, vmax * 0.04, 1), st = niceStep(span * 1.6);
-  const lo = Math.max(0, Math.floor((vmin - span * 0.35) / st) * st), hi = Math.ceil((vmax + span * 0.25) / st) * st;
+  const vmin = Math.min(...vals), vmax = Math.max(...vals), span = Math.max(vmax - vmin, vmax * 0.04, 1);
+  let st = niceStep(span * 1.6), lo = Math.max(0, Math.floor((vmin - span * 0.35) / st) * st), hi = Math.ceil((vmax + span * 0.25) / st) * st;
+  // locked axis (user 2026-12-03): same scale for every scenario, so changing one input shows as a real move of the bars
+  const lock = axisLock(), autoLH = { lo: toSI('vol', lo * 0.75), hi: toSI('vol', hi * 1.15) }; // room for about ±20 % changes before the lock has to widen
+  let lockGrew = false;
+  if (lock) {
+    let a = toDisp('vol', lock.lo), b = toDisp('vol', lock.hi);
+    if (vmin < a || vmax > b) { lockGrew = true; a = Math.min(a, vmin); b = Math.max(b, vmax); }
+    st = niceStep((b - a) * 0.9); lo = Math.max(0, Math.floor(a / st) * st); hi = Math.ceil(b / st) * st;
+  }
   const W = 1000, H = 230, L = 58, T = 14, B = 34, bw = (W - L - 8) / rows.length, Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   let grid = ''; for (let v = lo; v <= hi + 1e-9; v += st) grid += `<line x1="${L}" x2="${W - 8}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="g"/><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end">${Math.round(v).toLocaleString('en-US')}</text>`;
   const bars = rows.map((r, i) => {
@@ -786,11 +798,12 @@ function renderSchedule() {
     <div class="sched-chart-wrap"><svg viewBox="0 0 ${W} ${H}" class="sched-chart" role="img" aria-label="${bcU()} per working day by month">
       <text x="10" y="${T + (H - T - B) / 2}" transform="rotate(-90 10 ${T + (H - T - B) / 2})" text-anchor="middle" class="ax">${bcU()} per working day</text>
       ${grid}${bars}${avgLine}</svg><div class="sched-tip" hidden></div>
-      <p class="note">The axis starts at ${Math.round(lo).toLocaleString('en-US')}, not zero, so the month-to-month change is easy to see. Faded bars are below the schedule average. Hover a month for the weather assumed.</p></div>
+      <p class="note"><label class="axis-lock"><input type="checkbox" id="sched-lock"${lock ? ' checked' : ''}> Lock axis for comparing scenarios</label> ${lock ? `Axis locked at ${Math.round(lo).toLocaleString('en-US')} – ${Math.round(hi).toLocaleString('en-US')} (also used by the print reports), so a change in availability or any other input moves the bars by its real amount.${lockGrew ? ' <b>This scenario is outside the locked range; the axis was widened to fit.</b>' : ''} Untick to fit the axis to this scenario again.` : `The axis starts at ${Math.round(lo).toLocaleString('en-US')}, not zero, and is fitted to this scenario, so it moves when you change an input. Tick the box to keep it fixed.`} Faded bars are below the schedule average. Hover a month for the weather assumed.</p></div>
     <div class="tblwrap"><table class="tbl sched-tbl"><thead><tr><th>Month</th><th>Dates</th><th>Working days</th><th>Air temp (${unit('temp')})</th><th>Snow days</th><th>Fog days</th><th>Break-up days</th><th>Frost depth (${unit('len')})</th><th>${bcU()} / day</th><th>${lcU()} / day</th><th>${unit('mass')} / day</th><th>Month ${bcU()}</th><th>Cumulative ${bcU()}</th>${s.target ? '<th>% of target</th>' : ''}</tr></thead><tbody>
       ${rows.map((r, i) => `<tr data-i="${i}"><td>${esc(r.label)}</td><td>${shortD(r.from)} – ${shortD(r.to)}</td><td>${r.wd.toFixed(1)}</td><td>${fmt('temp', r.temp, 0)}</td><td>${dd((r.mix.heavy || 0) + (r.mix.light || 0))}</td><td>${dd(r.mix.fog || 0)}</td><td>${dd(r.mix.thaw || 0)}</td><td>${frostMat() ? fmt('len', r.frostM, 1) : '—'}</td><td><b>${bc(r.tpd)}</b></td><td>${lc(r.tpd)}</td><td>${fmt('mass', r.tpd, 0)}</td><td>${bc(r.t)}</td><td>${bc(r.cum)}</td>${s.target ? `<td>${(r.cum / s.target * 100).toFixed(0)} %</td>` : ''}</tr>`).join('')}
       </tbody><tfoot><tr><td>Whole schedule</td><td>${shortD(rows[0].from)} – ${shortD(rows.at(-1).to)}</td><td>${s.wd.toFixed(0)}</td><td></td><td>${dd(rows.reduce((a, r) => a + (r.mix.heavy || 0) + (r.mix.light || 0), 0))}</td><td>${dd(rows.reduce((a, r) => a + (r.mix.fog || 0), 0))}</td><td>${dd(rows.reduce((a, r) => a + (r.mix.thaw || 0), 0))}</td><td></td><td><b>${bc(s.avg)}</b></td><td>${lc(s.avg)}</td><td>${fmt('mass', s.avg, 0)}</td><td>${bc(s.tot)}</td><td></td>${s.target ? '<td></td>' : ''}</tr></tfoot></table></div>`;
   // hover: chart month or table row → tooltip + highlight both
+  el.querySelector('#sched-lock').addEventListener('change', e => { setAxisLock(e.target.checked ? autoLH : null); renderSchedule(); });
   const wrap = el.querySelector('.sched-chart-wrap'), tip = wrap.querySelector('.sched-tip');
   const hl = i => { el.querySelectorAll('.sb').forEach(g => g.classList.toggle('on', +g.dataset.i === i)); el.querySelectorAll('.sched-tbl tbody tr').forEach(t => t.classList.toggle('on', +t.dataset.i === i)); };
   el.querySelectorAll('.sb').forEach(g => {
@@ -852,7 +865,9 @@ function reportMonths(sr, md, avgBcm) {
   const byQ = cols.length > 18;
   if (byQ) { const q = {}; sr.rows.forEach(x => { const k = `Q${Math.floor(x.m / 3) + 1}`, kk = k + x.y; const o = (q[kk] = q[kk] || { lab: k, y: String(x.y).slice(2), vd: 0, d: 0, t: 0, n: 0 }); o.vd += x.perDay / md.bank * x.workDays; o.d += x.workDays; o.tot = (o.tot || 0) + x.monthT / md.bank; o.t += x.tempC; o.n++; }); cols = Object.values(q).map(o => ({ ...o, v: o.d ? o.vd / o.d : 0, t: o.t / o.n })); }
   cols = cols.slice(0, 24);
-  const W = 520, H = 134, padL = 4, padB = 34, top = 12, vals = cols.map(c => c.v), vmax = Math.max(...vals, avgBcm) * 1.08, vmin = Math.max(0, Math.min(...vals) * 0.8);
+  const W = 520, H = 134, padL = 4, padB = 34, top = 12, vals = cols.map(c => c.v), lk = axisLock();
+  let vmax = Math.max(...vals, avgBcm) * 1.08, vmin = Math.max(0, Math.min(...vals) * 0.8);
+  if (lk) { vmin = Math.min(lk.lo, Math.min(...vals)); vmax = Math.max(lk.hi, Math.max(...vals, avgBcm) * 1.03); }
   const bw = (W - padL) / cols.length, Y = v => top + (1 - (v - vmin) / (vmax - vmin || 1)) * (H - padB - top);
   const bars = cols.map((c, i) => {
     const x = padL + i * bw + bw * 0.14, w = bw * 0.72, y = Y(c.v);
@@ -864,7 +879,7 @@ function reportMonths(sr, md, avgBcm) {
   }).join('');
   const ya = Y(avgBcm);
   return `<svg viewBox="0 0 ${W} ${H}" class="pr-months-svg${cols.length > 10 ? ' many' : ''}">${bars}<line x1="0" x2="${W}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}" class="m-avg"/></svg>
-    <p class="pr-note">${bcU()} per working day${byQ ? ' (quarter averages)' : ''}, all shifts and losses included (bar label) · under each bar: mean air temperature, then the period total ${bcU()} and its working days · dashed line = average ${fmt('vol', avgBcm, 0)} · lighter bars are below average · axis starts at ${fmt('vol', vmin, 0)}, not zero.</p>`;
+    <p class="pr-note">${bcU()} per working day${byQ ? ' (quarter averages)' : ''}, all shifts and losses included (bar label) · under each bar: mean air temperature, then the period total ${bcU()} and its working days · dashed line = average ${fmt('vol', avgBcm, 0)} · lighter bars are below average · axis starts at ${fmt('vol', vmin, 0)}, not zero${lk ? ' (locked axis, same for every scenario)' : ''}.</p>`;
 }
 // Finish window for the report: optimistic (slider −1) to cautious (+1) finish date, with the current slider position marked
 function finishWindow(tgt) {
