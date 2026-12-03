@@ -1,9 +1,9 @@
 // Method & Sources page: content (with typeset formulas and numbered in-line citations) and its search.
 // Formulas are written in a small TeX subset (js/mathml.js) and rendered as native MathML.
 // Every number quoted here must match the engine; tables marked "live" are generated from js/data/equipment.js.
-import { mb, m, texText } from './mathml.js?v=202612030119';
-import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612030119';
-import { FROST } from './season.js?v=202612030119';
+import { mb, m, texText } from './mathml.js?v=202612030121';
+import { ROADS, SURFACES, SKY, GRADING, MATERIALS, CONDITIONS, SWING_PROD, JOB_SWING_REF, KOM_CYCLE_FACTOR, GRADERS, CRUSHED_ROCK, looseOf } from './data/equipment.js?v=202612030121';
+import { FROST } from './season.js?v=202612030121';
 
 const T = String.raw;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -271,7 +271,7 @@ S('equipment', '22. Equipment data', `<ul>
 <li><b>Loaders</b>: bucket/stick rows carry stick length and max digging depth from the OEM range tables ${c('CAT47', 'p.7-116')}${c('OEML')}; rope-shovel dippers carry SAE struck volume, rated payload per pass and dump height.</li>
 <li><b>Graders</b>: CAT 14M3, 16M3, 18M3, 24M full specifications ${c('CAT47', 'p.11-17/18')}.</li></ul>`, 'equipment data sources digitised curves generated estimate OEM spec sheet dozer bulldozer D11 D10 D9 D8 D6 854K blade ripper dozing production'),
 S('defaults', '23. Default values and assumptions', tbl(['Input', 'Default', 'Basis'], [
-  ['Shifts', 'day 07:00–19:00 + night 19:00–07:00', 'site practice; editable'], ['Working days per year', '300', 'planning value'], ['Meetings / shift change', '60 min per shift', 'planning value'],
+  ['Shifts', 'day 07:00–19:00 + night 19:00–07:00', 'site practice; editable'], ['Working days per year', '365', 'planning value (user 2026-12-03: site works every day)'], ['Meetings / shift change', '60 min per shift', 'planning value'],
   ['Standby: face / blast / relocation / fuelling', '20 / 15 / 10 / 15 min per shift', 'planning values'], ['Job efficiency', `55 min/h ${c('KOM32')}${c('SME104')}`, 'handbooks (SME E 0.75–0.90)'],
   ['Dust loss / heavy-dust cap / darkness loss', '8 % / 40 km/h / 5 %', 'estimates'], ['Bunching factor', '1.0', 'no discount'], ['Pass rule', `≥ ⅓ bucket ${c('BURT07')}`, 'rule of thumb'],
   ['Travel model', 'rimpull simulation, ≤ 5 m steps', `${c('MIMEFS')}`], ['Rotating-mass factor / braking', '1.05 / 0.6 m/s²', 'estimates'], ['Idle load factor', '0.15', 'estimate'],

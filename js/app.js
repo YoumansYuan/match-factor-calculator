@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612030119';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612030119';
-import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612030119';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612030119';
-import { renderEquipment, renderMethod } from './docs.js?v=202612030119';
-import { initVisual, updateVisual } from './visual.js?v=202612030119';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612030119';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612030119';
-import { CLIMATE } from './data/equipment.js?v=202612030119';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612030121';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612030121';
+import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612030121';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612030121';
+import { renderEquipment, renderMethod } from './docs.js?v=202612030121';
+import { initVisual, updateVisual } from './visual.js?v=202612030121';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612030121';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612030121';
+import { CLIMATE } from './data/equipment.js?v=202612030121';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -21,7 +21,7 @@ const DEFAULTS = {
   // seasonal schedule: month-by-month weather from the site climate, from the work date (start) to the end date or the target
   season: { on: true, end: '', level: 0, climate: {}, fogStopH: 4, checkDay: false, checkDate: '' },
   profile: { segmentM: 100, loadAreaM: 50, dumpAreaM: 50, reverse: false, points: null, name: '' },
-  ops: { shiftPattern: 'daynight', shiftStart: '07:00', shiftEnd: '19:00', nightStart: '19:00', nightEnd: '07:00', shiftsPerDay: 2, daysPerYear: 300, nonProdMin: 60, jobEffMin: 55,
+  ops: { shiftPattern: 'daynight', shiftStart: '07:00', shiftEnd: '19:00', nightStart: '19:00', nightEnd: '07:00', shiftsPerDay: 2, daysPerYear: 365, nonProdMin: 60, jobEffMin: 55,
     standby: { faceMin: 20, blastMin: 15, relocMin: 10, fuelMin: 15 }, assumptions: { dustEffLoss: 0.08, dustCapKmh: 40, darkEffLoss: 0.05 }, bunching: 1, passRule: 'third', loadTimeMethod: 'n', travelModel: 'sim', mfUseAvailability: false,
     brakingDecel: 0.6, massFactor: 1.05, idleLF: 0.15, hotRetarderDeratePerC: 0.01, firstPassFrac: 0.2, frostCycleMax: FROST.cycleMax, frostFillMax: FROST.fillMax, frostExposeDays: FROST.exposeDays },
   units: 'si',
