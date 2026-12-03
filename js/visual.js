@@ -1,9 +1,10 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612030106';
-import { hToClock } from './conditions.js?v=202612030106';
-import { byId } from './engine.js?v=202612030106';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612030106';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612030115';
+import { hToClock } from './conditions.js?v=202612030115';
+import { truckSVG, truckScale, truckGeom, loaderSVG, loaderScale, loaderGeom } from './machines.js?v=202612030115';
+import { byId } from './engine.js?v=202612030115';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612030115';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -36,134 +37,20 @@ export function updateVisual(result) {
 const activeTrucks = () => api.state().trucks.map((t, i) => (+t.count > 0 ? i : -1)).filter(i => i >= 0);
 const activeLoaders = () => api.state().loaders.map((l, i) => (+l.count > 0 ? i : -1)).filter(i => i >= 0);
 
-// ------------------------------------------------------------------ SVG drawings (original, generic shapes)
-// ------------------------------------------------------------------ brand colours & machine drawings (original, generic side views)
+// ------------------------------------------------------------------ brand colours (machine drawings live in machines.js)
 const brandOf = m => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo', Hitachi: 'hit' }[m.brand] || 'other');
 const brandFill = m => `var(--b-${brandOf(m)})`;
 const truckColor = i => { const t = api && api.state().trucks[i]; const m = t && byId(TRUCKS, t.modelId); return m ? brandFill(m) : 'var(--accent)'; };
-const tyre = (x, y, r) => `<g class="tyre"><circle cx="${x}" cy="${y}" r="${r}" class="tw"/><circle cx="${x}" cy="${y}" r="${r - 1.2}" class="tread"/><circle cx="${x}" cy="${y}" r="${r * 0.5}" class="rim"/><circle cx="${x}" cy="${y}" r="${r * 0.18}" class="hub"/></g>`;
-
-function truckSVG(model) {
-  const b = brandOf(model), c = brandFill(model);
-  if (isADT(model)) {
-    return `<g class="brand-${b}">
-      <path d="M-30,-15 L8,-15 L14,-19 L22,-19 L22,-14 L-30,-12 Z" class="md"/>
-      <circle cx="10" cy="-17" r="2.6" class="md2"/>
-      <path d="M14,-31 L33,-31 L35,-26 L35,-16 L14,-16 Z" fill="${c}" class="pnl"/>
-      <path d="M33,-28 L35,-28 M33,-25 L35,-25 M33,-22 L35,-22" class="grille"/>
-      <path d="M14,-47 L26,-47 L28,-31 L13,-31 Z" fill="${c}" class="pnl"/>
-      <path d="M16,-45 L25,-45 L26.5,-33 L15,-33 Z" class="gl"/>
-      <path d="M15,-48 L27,-48" class="md-line"/>
-      <rect x="29" y="-36" width="1.6" height="5" class="md"/>
-      <g class="tb" data-pivot="-38,-15">
-        <path class="tb-load" d="M-40,-36 Q-16,-50 9,-36 Z"/>
-        <path d="M-41,-38 L9,-38 L11,-35 L8,-17 L-34,-15 L-38,-22 Z" fill="${c}" class="pnl"/>
-        <path d="M-41,-38 L9,-38" class="edge"/>
-        <path d="M-28,-37 L-27,-16 M-15,-37 L-14,-16 M-2,-37 L-1.5,-17" class="rib"/>
-        <path d="M-38,-22 L-42,-35" class="edge"/>
-      </g>
-      ${tyre(-27, -8, 8)}${tyre(-9, -8, 8)}${tyre(25, -8, 8)}
-      <path d="M-35,-17 Q-27,-27 -19,-17 M-17,-17 Q-9,-27 -1,-17 M17,-17 Q25,-27 33,-17" class="fender"/>
-    </g>`;
-  }
-  // rigid-frame hauler
-  return `<g class="brand-${b}">
-    <rect x="-36" y="-23" width="68" height="6" rx="1.5" class="md"/>
-    <path d="M18,-34 L35,-34 L36,-20 L18,-20 Z" class="md2"/>
-    <path d="M30,-33 L30,-22 M32.5,-33 L32.5,-22" class="grille"/>
-    <rect x="15" y="-36" width="22" height="2.2" class="md"/>
-    <path d="M17,-36 L17,-42 M37,-36 L37,-42 M17,-42 L37,-42" class="rail"/>
-    <path d="M17,-49 L27,-49 L28,-36 L16,-36 Z" fill="${c}" class="pnl"/>
-    <path d="M18.5,-47.5 L26,-47.5 L26.5,-39 L18,-39 Z" class="gl"/>
-    <path d="M33,-20 L37,-12 M34,-17 L37.5,-17 M35.2,-14.5 L37.8,-14.5" class="rail"/>
-    <rect x="29" y="-41" width="1.8" height="5" class="md"/>
-    <g class="tb" data-pivot="-38,-21">
-      <path class="tb-load" d="M-39,-41 Q-12,-57 14,-41 Z"/>
-      <path d="M-41,-41 L14,-41 L16,-44 L38,-52 L39,-49 L16,-38 L13,-22 L-36,-21 L-41,-30 Z" fill="${c}" class="pnl"/>
-      <path d="M-41,-41 L14,-41 L16,-44 L38,-52" class="edge"/>
-      <path d="M-26,-40 L-25,-22 M-11,-40 L-10.5,-22 M3,-40 L3,-22" class="rib"/>
-      <path d="M-41,-30 L-36,-21" class="edge"/>
-    </g>
-    ${tyre(-22, -10, 10)}${tyre(22, -10, 10)}
-    <path d="M-33,-21 Q-22,-34 -11,-21" class="fender"/>
-  </g>`;
-}
-
-// Electric rope shovel, side view: crawler, house, A-frame gantry, boom with sheave, dipper handle and dipper
-function shovelSVG(model) {
-  const b = brandOf(model), c = brandFill(model);
-  const rollers = [-30, -20, -10, 0, 10, 20, 30].map(x => `<circle cx="${x}" cy="-4" r="2.6" class="roller"/>`).join('');
-  return `<g class="brand-${b}">
-    <path d="M-40,-1 Q-47,-1 -47,-9 Q-47,-17 -40,-17 L40,-17 Q47,-17 47,-9 Q47,-1 40,-1 Z" class="track"/>
-    <path d="M-40,-1 Q-47,-1 -47,-9 Q-47,-17 -40,-17 L40,-17 Q47,-17 47,-9 Q47,-1 40,-1 Z" class="shoes"/>
-    <circle cx="-39" cy="-9" r="6" class="sprocket"/><circle cx="39" cy="-9" r="6" class="idler"/>${rollers}
-    <rect x="-16" y="-23" width="32" height="6" class="md"/>
-    <g class="ex-up">
-      <path d="M-48,-52 L20,-52 L22,-23 L-48,-23 Z" fill="${c}" class="pnl"/>
-      <path d="M-48,-36 L22,-36" class="md-line"/>
-      <path d="M-42,-48 L-42,-40 M-37,-48 L-37,-40 M-32,-48 L-32,-40 M-27,-48 L-27,-40" class="vent"/>
-      <path d="M4,-64 L18,-64 L19,-52 L4,-52 Z" fill="${c}" class="pnl"/><path d="M6,-62 L17,-62 L17.5,-54 L6,-54 Z" class="gl"/>
-      <path d="M-34,-52 L-20,-80 L-8,-52" class="rail"/><path d="M-20,-80 L-20,-52" class="rail"/>
-      <path d="M12,-30 L19,-34 L72,-90 L66,-93 Z" fill="${c}" class="pnl"/>
-      <path d="M-20,-80 L68,-92" class="rail"/>
-      <circle cx="69" cy="-91" r="5.5" class="sprocket"/>
-      <path d="M73,-88 L80,-56" class="rail"/>
-      <path d="M30,-56 L80,-38" class="cyl"/>
-      <path d="M68,-56 L88,-54 L90,-28 L72,-26 Q66,-40 68,-56 Z" class="bucket"/>
-      <path d="M90,-28 L93,-24 L91,-30 M84,-27 L86,-23 L86,-28" class="teeth"/>
-      <path class="ex-bload" d="M69,-54 Q78,-64 87,-53 Z"/>
-    </g>
-  </g>`;
-}
-const loaderSVG = (m, pose) => (m.cls === 'shovel' ? shovelSVG(m) : excavatorSVG(m, pose));
-function excavatorSVG(model, pose = 'dump') {
-  const b = brandOf(model), c = brandFill(model);
-  const rollers = [-22, -12, -2, 8, 18].map(x => `<circle cx="${x}" cy="-4" r="2.6" class="roller"/>`).join('');
-  // arm angle: 'dump' = raised over a truck beside it, 'low' = reaching down from a bench
-  const armRot = pose === 'low' ? 34 : 0;
-  return `<g class="brand-${b}">
-    <path d="M-36,-1 Q-43,-1 -43,-8 Q-43,-15 -36,-15 L36,-15 Q43,-15 43,-8 Q43,-1 36,-1 Z" class="track"/>
-    <path d="M-36,-1 Q-43,-1 -43,-8 Q-43,-15 -36,-15 L36,-15 Q43,-15 43,-8 Q43,-1 36,-1 Z" class="shoes"/>
-    <circle cx="-35" cy="-8" r="5.5" class="sprocket"/><circle cx="35" cy="-8" r="5.5" class="idler"/>${rollers}
-    <rect x="-12" y="-20" width="24" height="5" class="md"/>
-    <g class="ex-up">
-      <path d="M-44,-38 Q-46,-38 -46,-34 L-46,-24 Q-46,-20 -42,-20 L-30,-20 L-30,-38 Z" fill="${c}" class="pnl"/>
-      <path d="M-46,-29 L-30,-29" class="md-line"/>
-      <path d="M-31,-40 L6,-40 L8,-20 L-31,-20 Z" fill="${c}" class="pnl"/>
-      <path d="M-26,-36 L-26,-26 M-22,-36 L-22,-26 M-18,-36 L-18,-26 M-14,-36 L-14,-26" class="vent"/>
-      <rect x="-8" y="-45" width="2" height="5" class="md"/>
-      <path d="M-30,-44 L-30,-40 M-12,-44 L-12,-40 M-30,-44 L-12,-44" class="rail"/>
-      <path d="M7,-56 L22,-56 Q24,-56 24,-53 L24,-20 L7,-20 Z" fill="${c}" class="pnl"/>
-      <path d="M9,-54 L21,-54 L22,-34 L9,-34 Z" class="gl"/>
-      <path d="M15.5,-54 L15.5,-34" class="md-line"/>
-      <g class="ex-arm" transform="rotate(${armRot} 18 -30)">
-        <path d="M14,-34 Q22,-70 44,-80 L50,-74 Q30,-64 24,-28 Z" fill="${c}" class="pnl"/>
-        <path d="M12,-24 L30,-58" class="cyl"/><path d="M22,-42 L30,-58" class="rod"/>
-        <path d="M44,-80 L52,-76 L72,-44 L66,-41 Z" fill="${c}" class="pnl"/>
-        <path d="M44,-84 L60,-66" class="cyl"/><path d="M54,-73 L60,-66" class="rod"/>
-        <path d="M64,-48 Q80,-46 82,-32 L76,-24 L62,-30 Q60,-40 64,-48 Z" class="bucket"/>
-        <path d="M76,-24 L79,-20 L78,-25 M70,-26 L72,-22 L72,-27" class="teeth"/>
-        <path class="ex-bload" d="M63,-44 Q72,-56 81,-36 Z"/>
-      </g>
-    </g>
-  </g>`;
-}
-
 // ------------------------------------------------------------------ static scene: excavator + a line of trucks
 function sceneVisible() { const el = $('#scene-wrap'); return !!(el && el.clientWidth > 0); }
 function sceneWidth() { const el = $('#scene-wrap'); const w = el ? el.clientWidth : 1000; return clamp(Math.round(w), 640, 1100); }
 const shortName = m => m.name.replace(/^(CAT|John Deere)\s+/i, '');
-const truckScale = m => clamp(Math.sqrt(m.ratedPayloadKg / 90000), 0.74, 1.3);
-// Backhoe drawn to its real size: linear size grows with the cube root of operating weight (86 t CAT 390F L = 1).
-// Rope shovels keep their own drawing (true scale would not fit the scene).
-const loaderScale = m => (m.cls === 'shovel' || !m.operatingWeightKg ? 1 : clamp(Math.cbrt(m.operatingWeightKg[0] / 86000), 0.7, 1.2));
 
 function buildScene() {
   const svg = $('#scene'); if (!svg || !sceneVisible()) return;
   const st = api.state();
   const W = sceneWidth(), H = 270, y0 = 212;
   const yB = y0 - 58, crest = 160, toe = 168;            // bench top for an excavator standing on the dig face
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const mat = byId(MATERIALS, st.materialId);
   const units = [];
   st.loaders.forEach((l, i) => { for (let u = 0; u < (+l.count || 0); u++) units.push(i); });
@@ -177,57 +64,75 @@ function buildScene() {
   const tm = k => byId(TRUCKS, st.trucks[line[k]].modelId);
   const exG = (i, x, y, pose, lblY) => {
     const m = byId(LOADERS, st.loaders[i].modelId), ls = loaderScale(m);
-    if (lblY < 0) lblY = Math.round(lblY * ls);
-    return `<g class="hot ex" data-pop="loader:${i}" tabindex="0" role="button" aria-label="Change excavator: ${esc(m.name)} (${setupOf(i) === 'bench' ? 'on a bench' : 'on the floor'})" transform="translate(${x},${y})">
+    if (lblY < 0) lblY = Math.round((loaderGeom(m, pose).top - 8) * ls);
+    return `<g class="hot ex" data-pop="loader:${i}" tabindex="0" role="button" aria-label="Change excavator: ${esc(m.name)} (${setupOf(i) === 'bench' ? 'on a bench' : 'on the floor'})" transform="translate(${x.toFixed(1)},${y})">
       <g transform="scale(${ls.toFixed(3)})">${loaderSVG(m, pose)}</g><text class="lbl-sm" x="0" y="${lblY}" text-anchor="middle">${esc(m.name)}</text></g>`;
   };
-  // loading stations, left to right; each takes the next truck in the line
+  // every machine is drawn to true size (machines.js): place trucks by their real length and the bucket's real reach
+  const lm = i => byId(LOADERS, st.loaders[i].modelId);
+  // loading stations, left to right; each takes the next truck in the line, its body under the bucket
   let ex = '', pads = '', cursor = toe;
   const spots = [];
+  const spotFor = (x, m, pose, ls) => {
+    if (spots.length >= line.length) return x + loaderGeom(m, pose).front * ls + 8;
+    const t = tm(spots.length), sc = truckScale(t), g = truckGeom(t);
+    const tx = x + loaderGeom(m, pose).reach * ls - g.body * sc;
+    spots.push(tx); return tx + g.front * sc;
+  };
   drawn.forEach((u, k) => {
-    const bench = setupOf(u) === 'bench', sc = spots.length < line.length ? truckScale(tm(spots.length)) : 1;
+    const m = lm(u), ls = loaderScale(m), gm = loaderGeom(m), bench = setupOf(u) === 'bench';
     let x;
     if (bench) {
       if (k === 0) x = 112;                                   // on the dig-face bench
-      else { x = cursor + 60; pads += `<path d="M${x - 52},${y0} L${x - 48},${yB} L${x + 44},${yB} L${x + 50},${y0} Z" class="face pad"/>`; }
-      ex += exG(u, x, yB, 'low', -66);
-      if (spots.length < line.length) { const tx = x + 66 + 14 * sc; spots.push(tx); cursor = tx + 39 * sc; } else cursor = x + 50;
+      else { x = cursor - gm.rear * ls + 14; pads += `<path d="M${(x + gm.rear * ls - 12).toFixed(1)},${y0} L${(x + gm.rear * ls - 8).toFixed(1)},${yB} L${(x + 48 * ls).toFixed(1)},${yB} L${(x + 54 * ls).toFixed(1)},${y0} Z" class="face pad"/>`; }
+      ex += exG(u, x, yB, 'low', -1);
+      cursor = spotFor(x, m, 'low', ls);
     } else {
-      x = Math.max(toe + 52, cursor + 50);
+      x = Math.max(toe - gm.rear * ls + 6, cursor - gm.rear * ls + 10);
       ex += exG(u, x, y0, 'dump', 17);
-      if (spots.length < line.length) { const tx = x + 72 + 14 * sc; spots.push(tx); cursor = tx + 39 * sc; } else cursor = x + 50;
+      cursor = spotFor(x, m, 'dump', ls);
     }
   });
   if (!units.length) { const xA = toe + 52; ex = `<g class="hot slot" data-pop="add-loader" tabindex="0" role="button" aria-label="Add an excavator" transform="translate(${xA},${y0})"><rect x="-42" y="-70" width="84" height="70" rx="10"/><text x="0" y="-30" text-anchor="middle">+ Excavator</text></g>`; cursor = xA + 50; }
   if (units.length > 2) ex += `<text class="lbl-sm" x="${toe + 52}" y="${y0 + 32}" text-anchor="middle">+ ${units.length - 2} more excavator${units.length > 3 ? 's' : ''} (not drawn)</text>`;
-  const truckAx = spots.length ? spots.at(-1) : cursor;
-  // truck positions: loading spots first, then the queue
-  const qStart = truckAx + 92, slotW = 70;
-  const room = W - 24 - slotW - qStart;
-  const nQ = Math.max(0, line.length - spots.length);
-  const sp = nQ > 1 ? Math.min(86, room / (nQ - 1 + 0.8)) : 86;
-  const showLbl = sp >= 48;
-  let trucks = '', lastX = truckAx;
-  line.forEach((i, k) => {
-    const m = byId(TRUCKS, st.trucks[i].modelId), sc = truckScale(m);
-    const loading = k < spots.length;
-    const x = loading ? spots[k] : qStart + (k - spots.length) * sp;
-    if (!loading) lastX = x;
+  // queue (facing back towards the loader): each truck takes its real length, squeezed evenly if the line is too long
+  const slotW = 70, GAP = 10;
+  const queue = line.slice(spots.length).map(i => { const m = byId(TRUCKS, st.trucks[i].modelId), sc = truckScale(m), g = truckGeom(m); return { i, m, sc, g, lead: g.front * sc, tail: -g.rear * sc }; });
+  const qStart = cursor + 34 + (queue[0] ? queue[0].lead : 0);
+  const need = queue.reduce((s, q, k) => s + (k ? queue[k - 1].tail + q.lead + GAP : 0), 0);
+  const room = W - 24 - slotW - qStart - (queue.length ? queue.at(-1).tail : 0);
+  // a long line of big trucks: squeeze the gaps a little, then zoom the whole scene out (true sizes stay comparable)
+  const MIN_SQ = 0.88, grow = need > 0 ? Math.max(0, need * MIN_SQ - room) : 0;
+  const Wv = W + grow, Hv = H * Wv / W;
+  svg.setAttribute('viewBox', `0 ${(H - Hv).toFixed(1)} ${Wv.toFixed(1)} ${Hv.toFixed(1)}`);
+  const room2 = room + grow;
+  const squeeze = need > room2 && need > 0 ? Math.max(MIN_SQ, room2 / need) : 1;
+  const showLbl = squeeze > 0.8;
+  let trucks = '', lastX = cursor, lastTail = 0, qx = qStart;
+  const truckG = (k, i, m, sc, g, x, loading) => {
     const dir = loading ? 1 : -1;
-    trucks += `<g class="hot truck ${loading ? 'loading' : ''}" data-pop="one:${i}" tabindex="0" role="button" aria-label="Truck ${k + 1}: ${esc(m.name)}${loading ? ' (being loaded)' : ''}" transform="translate(${x.toFixed(1)},${y0})">
-      <g transform="scale(${dir * sc},${sc})">${truckSVG(m)}</g>
+    return `<g class="hot truck ${loading ? 'loading' : ''}" data-pop="one:${i}" tabindex="0" role="button" aria-label="Truck ${k + 1}: ${esc(m.name)}${loading ? ' (being loaded)' : ''}" transform="translate(${x.toFixed(1)},${y0})">
+      <g transform="scale(${(dir * sc).toFixed(3)},${sc.toFixed(3)})">${truckSVG(m)}</g>
       ${showLbl || loading ? `<text class="lbl-xs" x="0" y="15" text-anchor="middle">${esc(shortName(m))}</text>` : ''}
-      <g class="rm-one" data-dec="${i}" role="button" tabindex="0" aria-label="Remove this ${esc(m.name)}" transform="translate(${(dir * -6 * sc).toFixed(1)},${(-60 * sc).toFixed(1)})"><circle r="8.5"/><path d="M-3,-3 L3,3 M3,-3 L-3,3"/></g>
+      <g class="rm-one" data-dec="${i}" role="button" tabindex="0" aria-label="Remove this ${esc(m.name)}" transform="translate(${(dir * -6 * sc).toFixed(1)},${(-(g.h + 9) * sc).toFixed(1)})"><circle r="8.5"/><path d="M-3,-3 L3,3 M3,-3 L-3,3"/></g>
     </g>`;
+  };
+  spots.forEach((x, k) => { const i = line[k], m = byId(TRUCKS, st.trucks[i].modelId); trucks += truckG(k, i, m, truckScale(m), truckGeom(m), x, true); });
+  queue.forEach((q, k) => {
+    if (k) qx += (queue[k - 1].tail + q.lead + GAP) * squeeze;
+    trucks += truckG(spots.length + k, q.i, q.m, q.sc, q.g, qx, false);
+    lastX = qx; lastTail = q.tail;
   });
-  const slotX = nQ === 0 ? qStart : lastX + Math.max(64, sp);
-  const slot = `<g class="hot slot" data-pop="add-truck" tabindex="0" role="button" aria-label="Add a truck to the line" transform="translate(${Math.min(slotX, W - slotW / 2 - 10).toFixed(1)},${y0})"><rect x="-32" y="-46" width="64" height="46" rx="8"/><text x="0" y="-19" text-anchor="middle">+ Truck</text></g>`;
+  const nQ = queue.length;
+  const truckAx = spots.length ? spots.at(-1) : cursor;
+  const slotX = nQ === 0 ? cursor + 50 : lastX + lastTail + 8 + slotW / 2;
+  const slot = `<g class="hot slot" data-pop="add-truck" tabindex="0" role="button" aria-label="Add a truck to the line" transform="translate(${Math.min(slotX, Wv - slotW / 2 - 10).toFixed(1)},${y0})"><rect x="-32" y="-46" width="64" height="46" rx="8"/><text x="0" y="-19" text-anchor="middle">+ Truck</text></g>`;
   const N = line.length;
   // draw the bench excavator's truck after the face so it sits in front of the toe
   svg.innerHTML = `
     <defs><linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--sky-1)"/><stop offset="1" stop-color="var(--sky-2)"/></linearGradient></defs>
-    <rect width="${W}" height="${H}" fill="url(#sky)"/>
-    <rect x="0" y="${y0}" width="${W}" height="${H - y0}" class="ground"/>
+    <rect y="${(H - Hv).toFixed(1)}" width="${Wv.toFixed(1)}" height="${Hv.toFixed(1)}" fill="url(#sky)"/>
+    <rect x="0" y="${y0}" width="${Wv.toFixed(1)}" height="${H - y0}" class="ground"/>
     <path d="${face}" class="hot face" data-pop="material" tabindex="0" role="button" aria-label="Change material"/>
     <text class="lbl-face" x="12" y="${y0 - 12}">${esc(mat ? mat.name : 'Material')}</text>
     <text class="lbl" x="${qStart - 30}" y="30">Truck line · ${N} truck${N === 1 ? '' : 's'}</text>
@@ -345,8 +250,11 @@ const pct = v => Math.round(v * 100);
 function modelCard(m, selected, kind, color) {
   const isT = /truck/.test(kind);
   const icon = isT
-    ? `<svg viewBox="-46 -56 88 60" class="mc-ico"><g>${truckSVG(m)}</g></svg>`
-    : `<svg viewBox="-50 -96 146 100" class="mc-ico"><g>${loaderSVG(m)}</g></svg>`;
+    // one frame per class, machines drawn to true scale inside it, so the cards show which machine is bigger
+    ? `<svg viewBox="-70 -74 138 80" class="mc-ico"><g transform="scale(${truckScale(m).toFixed(3)})">${truckSVG(m)}</g></svg>`
+    : m.cls === 'shovel'
+      ? `<svg viewBox="-76 -176 250 182" class="mc-ico"><g transform="scale(${loaderScale(m).toFixed(3)})">${loaderSVG(m)}</g></svg>`
+      : `<svg viewBox="-44 -112 156 118" class="mc-ico"><g transform="scale(${loaderScale(m).toFixed(3)})">${loaderSVG(m)}</g></svg>`;
   const facts = isT
     ? `${fmtU('kg', m.ratedPayloadKg, 0)} payload · ${fmtU('vol', m.heapedM3, 1)} body`
     : `${m.electric ? 'electric' : fmtU('power', m.netPowerKw, 0)} · ${m.cls === 'shovel' ? 'dipper' : 'buckets'} ${fmt('vol', Math.min(...m.buckets.map(b => b.m3)), 1)}–${fmt('vol', Math.max(...m.buckets.map(b => b.m3)), 1)} ${unit('vol')}`;

@@ -415,6 +415,22 @@ details.sub > summary { cursor: pointer; font-size: 12px; color: var(--ink-2); f
 .shoes { fill: none; stroke: #4c5158; stroke-width: 2.2; stroke-dasharray: 2 1.6; }
 .sprocket, .idler { fill: #3f444b; stroke: #6c727a; stroke-width: 1; }
 .roller { fill: #575d65; }
+/* machine detail (js/machines.js) */
+.pin { fill: #3d4148; stroke: #8d939a; stroke-width: .4; }
+.bolt { fill: #6b7077; }
+.sidewall { fill: none; stroke: #2e3136; stroke-width: .6; }
+.rim-in { fill: none; stroke: rgba(0, 0, 0, .35); stroke-width: .5; }
+.tw-back { fill: #121315; }
+.seam { stroke: rgba(0, 0, 0, .28); stroke-width: .5; fill: none; }
+.shade { fill: rgba(0, 0, 0, .16); }
+.shade-line { stroke: rgba(0, 0, 0, .18); stroke-width: 1.6; fill: none; }
+.lamp { fill: #fff4c2; stroke: #6b6a55; stroke-width: .3; }
+.lamp-r { fill: #d2402f; }
+.strut { stroke: var(--chrome); stroke-width: 1.4; fill: none; stroke-linecap: round; }
+.hose { stroke: #1d1f22; stroke-width: .9; fill: none; stroke-linejoin: round; }
+.link { stroke: var(--mach-dark); stroke-width: 1.8; stroke-linecap: round; }
+.tooth { fill: #c9cdd2; stroke: #6b7077; stroke-width: .3; }
+.rope { stroke: #2a2c30; stroke-width: .9; fill: none; }
 .cyl { stroke: var(--mach-mid); stroke-width: 3.6; stroke-linecap: round; fill: none; }
 .rod { stroke: var(--chrome); stroke-width: 1.8; stroke-linecap: round; fill: none; }
 .bucket { fill: var(--mach-mid); stroke: var(--mach-dark); stroke-width: .8; }
