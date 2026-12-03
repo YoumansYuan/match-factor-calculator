@@ -749,4 +749,3 @@ a.xref { color: var(--blue); text-decoration: none; border-bottom: 1px dotted cu
 .eq-body .equip-grid > div:first-child .tbl td { white-space: normal; vertical-align: top; }
 .eq-body .equip-grid > div:first-child .tbl td:last-child { text-align: right; overflow-wrap: anywhere; }
 .eq-body .equip-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
-.axis-lock { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; color: var(--ink); font-weight: 600; cursor: pointer; } .axis-lock input { margin: 0; }
