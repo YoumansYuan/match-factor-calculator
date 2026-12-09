@@ -1,10 +1,10 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612031833';
-import { hToClock } from './conditions.js?v=202612031833';
-import { truckSVG, truckScale, truckGeom, loaderSVG, loaderScale, loaderGeom } from './machines.js?v=202612031833';
-import { byId } from './engine.js?v=202612031833';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612031833';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612090403';
+import { hToClock } from './conditions.js?v=202612090403';
+import { truckSVG, truckScale, truckGeom, loaderSVG, loaderScale, loaderGeom } from './machines.js?v=202612090403';
+import { byId } from './engine.js?v=202612090403';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612090403';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -49,96 +49,106 @@ const shortName = m => m.name.replace(/^(CAT|John Deere)\s+/i, '');
 function buildScene() {
   const svg = $('#scene'); if (!svg || !sceneVisible()) return;
   const st = api.state();
-  const W = sceneWidth(), H = 270, y0 = 212;
+  const W = sceneWidth(), H = 270, y0 = 212;                // one pit row: H high, ground at y0
   const yB = y0 - 58, crest = 160, toe = 168;            // bench top for an excavator standing on the dig face
+  const HC = 132, yC = 104;                               // a "line continues" row: trucks only
   const mat = byId(MATERIALS, st.materialId);
+  const setupOf = i => st.loaders[i].setup || 'bench';
   const units = [];
   st.loaders.forEach((l, i) => { for (let u = 0; u < (+l.count || 0); u++) units.push(i); });
-  // up to two excavators are drawn; bench units first (the first one stands on the dig-face bench)
-  const setupOf = i => st.loaders[i].setup || 'bench';
-  const drawn = units.slice(0, 2).sort((a, b) => (setupOf(a) === 'bench' ? 0 : 1) - (setupOf(b) === 'bench' ? 0 : 1));
-  // dig face: a bench top dropping to the pit floor
-  const face = `M0,${yB - 62} L20,${yB - 60} L34,${yB - 40} L30,${yB - 22} L44,${yB} L${crest},${yB} L${toe - 3},${yB + 30} L${toe},${y0} L0,${y0} Z`;
+  // every excavator is drawn (user 2026-12-09): two per pit row, bench units first; more rows below
+  const sorted = units.slice().sort((a, b) => (setupOf(a) === 'bench' ? 0 : 1) - (setupOf(b) === 'bench' ? 0 : 1));
+  const nPit = Math.max(1, Math.ceil(sorted.length / 2));
+  const pitUnits = Array.from({ length: nPit }, (_, r) => sorted.slice(r * 2, r * 2 + 2).sort((a, b) => (setupOf(a) === 'bench' ? 0 : 1) - (setupOf(b) === 'bench' ? 0 : 1)));
   const line = [];
   st.trucks.forEach((t, i) => { for (let k = 0; k < (+t.count || 0); k++) line.push(i); });
-  const tm = k => byId(TRUCKS, st.trucks[line[k]].modelId);
+  // trucks shared out to the pits in line order, in proportion to their excavators (types stay together)
+  const nU = Math.max(1, sorted.length), pitTrucks = []; let taken = 0;
+  pitUnits.forEach((pu, r) => { const upto = r === nPit - 1 ? line.length : Math.round(line.length * (r * 2 + pu.length) / nU); pitTrucks.push(line.slice(taken, Math.max(taken, upto))); taken = Math.max(taken, upto); });
+  const face = y => `M0,${y + yB - 62} L20,${y + yB - 60} L34,${y + yB - 40} L30,${y + yB - 22} L44,${y + yB} L${crest},${y + yB} L${toe - 3},${y + yB + 30} L${toe},${y + y0} L0,${y + y0} Z`;
+  const lm = i => byId(LOADERS, st.loaders[i].modelId);
   const exG = (i, x, y, pose, lblY) => {
-    const m = byId(LOADERS, st.loaders[i].modelId), ls = loaderScale(m);
+    const m = lm(i), ls = loaderScale(m);
     if (lblY < 0) lblY = Math.round((loaderGeom(m, pose).top - 8) * ls);
     return `<g class="hot ex" data-pop="loader:${i}" tabindex="0" role="button" aria-label="Change excavator: ${esc(m.name)} (${setupOf(i) === 'bench' ? 'on a bench' : 'on the floor'})" transform="translate(${x.toFixed(1)},${y})">
       <g transform="scale(${ls.toFixed(3)})">${loaderSVG(m, pose)}</g><text class="lbl-sm" x="0" y="${lblY}" text-anchor="middle">${esc(m.name)}</text></g>`;
   };
-  // every machine is drawn to true size (machines.js): place trucks by their real length and the bucket's real reach
-  const lm = i => byId(LOADERS, st.loaders[i].modelId);
-  // loading stations, left to right; each takes the next truck in the line, its body under the bucket
-  let ex = '', pads = '', cursor = toe;
-  const spots = [];
-  const spotFor = (x, m, pose, ls) => {
-    if (spots.length >= line.length) return x + loaderGeom(m, pose).front * ls + 8;
-    const t = tm(spots.length), sc = truckScale(t), g = truckGeom(t);
-    const tx = x + loaderGeom(m, pose).reach * ls - g.body * sc;
-    spots.push(tx); return tx + g.front * sc;
-  };
-  drawn.forEach((u, k) => {
-    const m = lm(u), ls = loaderScale(m), gm = loaderGeom(m), bench = setupOf(u) === 'bench';
-    let x;
-    if (bench) {
-      if (k === 0) x = 112;                                   // on the dig-face bench
-      else { x = cursor - gm.rear * ls + 14; pads += `<path d="M${(x + gm.rear * ls - 12).toFixed(1)},${y0} L${(x + gm.rear * ls - 8).toFixed(1)},${yB} L${(x + 48 * ls).toFixed(1)},${yB} L${(x + 54 * ls).toFixed(1)},${y0} Z" class="face pad"/>`; }
-      ex += exG(u, x, yB, 'low', -1);
-      cursor = spotFor(x, m, 'low', ls);
-    } else {
-      x = Math.max(toe - gm.rear * ls + 6, cursor - gm.rear * ls + 10);
-      ex += exG(u, x, y0, 'dump', 17);
-      cursor = spotFor(x, m, 'dump', ls);
-    }
-  });
-  if (!units.length) { const xA = toe + 52; ex = `<g class="hot slot" data-pop="add-loader" tabindex="0" role="button" aria-label="Add an excavator" transform="translate(${xA},${y0})"><rect x="-42" y="-70" width="84" height="70" rx="10"/><text x="0" y="-30" text-anchor="middle">+ Excavator</text></g>`; cursor = xA + 50; }
-  if (units.length > 2) ex += `<text class="lbl-sm" x="${toe + 52}" y="${y0 + 32}" text-anchor="middle">+ ${units.length - 2} more excavator${units.length > 3 ? 's' : ''} (not drawn)</text>`;
-  // queue (facing back towards the loader): each truck takes its real length, squeezed evenly if the line is too long
-  const slotW = 70, GAP = 10;
-  const queue = line.slice(spots.length).map(i => { const m = byId(TRUCKS, st.trucks[i].modelId), sc = truckScale(m), g = truckGeom(m); return { i, m, sc, g, lead: g.front * sc, tail: -g.rear * sc }; });
-  const qStart = cursor + 34 + (queue[0] ? queue[0].lead : 0);
-  const need = queue.reduce((s, q, k) => s + (k ? queue[k - 1].tail + q.lead + GAP : 0), 0);
-  const room = W - 24 - slotW - qStart - (queue.length ? queue.at(-1).tail : 0);
-  // a long line of big trucks: squeeze the gaps a little, then zoom the whole scene out (true sizes stay comparable)
-  const MIN_SQ = 0.88, grow = need > 0 ? Math.max(0, need * MIN_SQ - room) : 0;
-  const Wv = W + grow, Hv = H * Wv / W;
-  svg.setAttribute('viewBox', `0 ${(H - Hv).toFixed(1)} ${Wv.toFixed(1)} ${Hv.toFixed(1)}`);
-  const room2 = room + grow;
-  const squeeze = need > room2 && need > 0 ? Math.max(MIN_SQ, room2 / need) : 1;
-  const showLbl = squeeze > 0.8;
-  let trucks = '', lastX = cursor, lastTail = 0, qx = qStart;
-  const truckG = (k, i, m, sc, g, x, loading) => {
-    const dir = loading ? 1 : -1;
-    return `<g class="hot truck ${loading ? 'loading' : ''}" data-pop="one:${i}" tabindex="0" role="button" aria-label="Truck ${k + 1}: ${esc(m.name)}${loading ? ' (being loaded)' : ''}" transform="translate(${x.toFixed(1)},${y0})">
+  let nShown = 0;
+  const truckG = (i, m, sc, g, x, y, loading) => {
+    const dir = loading ? 1 : -1, k = nShown++;
+    return `<g class="hot truck ${loading ? 'loading' : ''}" data-pop="one:${i}" tabindex="0" role="button" aria-label="Truck ${k + 1}: ${esc(m.name)}${loading ? ' (being loaded)' : ''}" transform="translate(${x.toFixed(1)},${y})">
       <g transform="scale(${(dir * sc).toFixed(3)},${sc.toFixed(3)})">${truckSVG(m)}</g>
-      ${showLbl || loading ? `<text class="lbl-xs" x="0" y="15" text-anchor="middle">${esc(shortName(m))}</text>` : ''}
+      <text class="lbl-xs" x="0" y="15" text-anchor="middle">${esc(shortName(m))}</text>
       <g class="rm-one" data-dec="${i}" role="button" tabindex="0" aria-label="Remove this ${esc(m.name)}" transform="translate(${(dir * -6 * sc).toFixed(1)},${(-(g.h + 9) * sc).toFixed(1)})"><circle r="8.5"/><path d="M-3,-3 L3,3 M3,-3 L-3,3"/></g>
     </g>`;
   };
-  spots.forEach((x, k) => { const i = line[k], m = byId(TRUCKS, st.trucks[i].modelId); trucks += truckG(k, i, m, truckScale(m), truckGeom(m), x, true); });
-  queue.forEach((q, k) => {
-    if (k) qx += (queue[k - 1].tail + q.lead + GAP) * squeeze;
-    trucks += truckG(spots.length + k, q.i, q.m, q.sc, q.g, qx, false);
-    lastX = qx; lastTail = q.tail;
+  const qItem = i => { const m = byId(TRUCKS, st.trucks[i].modelId), sc = truckScale(m), g = truckGeom(m); return { i, m, sc, g, lead: g.front * sc, tail: -g.rear * sc }; };
+  const slotW = 70, GAP = 10;
+  let body = '', ground = '', yTop = 0, maxRight = W, lastEnd = null;
+  pitUnits.forEach((pu, r) => {
+    const y = yTop, isLast = r === nPit - 1, mine = pitTrucks[r];
+    let ex = '', pads = '', cursor = toe, trucks = '';
+    const spots = [];
+    const spotFor = (x, m, pose, ls) => {
+      if (spots.length >= mine.length) return x + loaderGeom(m, pose).front * ls + 8;
+      const t = byId(TRUCKS, st.trucks[mine[spots.length]].modelId), sc = truckScale(t), g = truckGeom(t);
+      const tx = x + loaderGeom(m, pose).reach * ls - g.body * sc;
+      spots.push(tx); return tx + g.front * sc;
+    };
+    pu.forEach((u, k) => {
+      const m = lm(u), ls = loaderScale(m), gm = loaderGeom(m);
+      let x;
+      if (setupOf(u) === 'bench') {
+        if (k === 0) x = 112;                                   // on the dig-face bench
+        else { x = cursor - gm.rear * ls + 14; pads += `<path d="M${(x + gm.rear * ls - 12).toFixed(1)},${y + y0} L${(x + gm.rear * ls - 8).toFixed(1)},${y + yB} L${(x + 48 * ls).toFixed(1)},${y + yB} L${(x + 54 * ls).toFixed(1)},${y + y0} Z" class="face pad"/>`; }
+        ex += exG(u, x, y + yB, 'low', -1);
+        cursor = spotFor(x, m, 'low', ls);
+      } else {
+        x = Math.max(toe - gm.rear * ls + 6, cursor - gm.rear * ls + 10);
+        ex += exG(u, x, y + y0, 'dump', 17);
+        cursor = spotFor(x, m, 'dump', ls);
+      }
+    });
+    if (!pu.length) { const xA = toe + 52; ex = `<g class="hot slot" data-pop="add-loader" tabindex="0" role="button" aria-label="Add an excavator" transform="translate(${xA},${y + y0})"><rect x="-42" y="-70" width="84" height="70" rx="10"/><text x="0" y="-30" text-anchor="middle">+ Excavator</text></g>`; cursor = xA + 50; }
+    spots.forEach((x, k) => { const q = qItem(mine[k]); trucks += truckG(q.i, q.m, q.sc, q.g, x, y + y0, true); maxRight = Math.max(maxRight, x + q.g.front * q.sc + 12); });
+    maxRight = Math.max(maxRight, cursor + 20);
+    // queue: true lengths; whatever does not fit wraps onto a "line continues" row below
+    const queue = mine.slice(spots.length).map(qItem);
+    const qStart = cursor + 34;
+    ground += `<rect x="-4000" y="${y + y0}" width="9000" height="${H - y0}" class="ground"/>`;
+    body += `<path d="${face(y)}" class="hot face" data-pop="material" tabindex="0" role="button" aria-label="Change material"/>
+      <text class="lbl-face" x="12" y="${y + y0 - 12}">${esc(mat ? mat.name : 'Material')}</text>`;
+    if (r === 0) body += `<text class="lbl" x="${qStart - 30}" y="${y + 30}">Truck line · ${line.length} truck${line.length === 1 ? '' : 's'}${sorted.length > 2 ? ` · ${sorted.length} excavators` : ''}</text>
+      <text class="lbl-sm" x="${qStart - 30}" y="${y + 48}">${esc(lineSummary(st))}</text>
+      <text class="lbl-sm" x="${qStart - 30}" y="${y + 66}">Tap a truck to change it, × to take it out, + to add one.</text>`;
+    else body += `<text class="lbl-sm" x="${qStart - 30}" y="${y + 30}">Excavators ${r * 2 + 1}${pu.length > 1 ? `–${r * 2 + pu.length}` : ''} · ${mine.length} truck${mine.length === 1 ? '' : 's'} assigned</text>`;
+    let rowY = y + y0, x0 = qStart, right = W - 24 - (isLast ? slotW : 0), qx = null, prevTail = 0;
+    queue.forEach(q => {
+      let nx = qx == null ? x0 + q.lead : qx + prevTail + q.lead + GAP;
+      if (qx != null && nx + q.tail > right) {                 // wrap to a continuation row
+        yTop += (yTop === y ? H : HC); rowY = yTop + yC;
+        ground += `<rect x="-4000" y="${rowY}" width="9000" height="${HC - yC}" class="ground"/>`;
+        body += `<text class="lbl-xs" x="14" y="${rowY - 8}">line continues</text>`;
+        nx = 96 + q.lead;
+      }
+      trucks += truckG(q.i, q.m, q.sc, q.g, nx, rowY, false);
+      qx = nx; prevTail = q.tail; maxRight = Math.max(maxRight, nx + q.tail + 12);
+    });
+    lastEnd = { x: qx == null ? cursor + 16 : qx + prevTail + 8, y: rowY };
+    body += pads + ex + trucks;
+    yTop += (rowY === y + y0 ? H : HC);
   });
-  const nQ = queue.length;
-  const truckAx = spots.length ? spots.at(-1) : cursor;
-  const slotX = nQ === 0 ? cursor + 50 : lastX + lastTail + 8 + slotW / 2;
-  const slot = `<g class="hot slot" data-pop="add-truck" tabindex="0" role="button" aria-label="Add a truck to the line" transform="translate(${Math.min(slotX, Wv - slotW / 2 - 10).toFixed(1)},${y0})"><rect x="-32" y="-46" width="64" height="46" rx="8"/><text x="0" y="-19" text-anchor="middle">+ Truck</text></g>`;
-  const N = line.length;
-  // draw the bench excavator's truck after the face so it sits in front of the toe
+  const sx = lastEnd.x + slotW / 2, slotFits = sx + slotW / 2 + 10 <= Math.max(W, maxRight);
+  const slot = `<g class="hot slot" data-pop="add-truck" tabindex="0" role="button" aria-label="Add a truck to the line" transform="translate(${(slotFits ? sx : 96 + slotW / 2).toFixed(1)},${slotFits ? lastEnd.y : yTop + yC})"><rect x="-32" y="-46" width="64" height="46" rx="8"/><text x="0" y="-19" text-anchor="middle">+ Truck</text></g>`;
+  if (!slotFits) { ground += `<rect x="-4000" y="${yTop + yC}" width="9000" height="${HC - yC}" class="ground"/>`; yTop += HC; }
+  // only a pit wider than the scene (huge shovel + trucks) zooms out; otherwise the scene grows downwards
+  const Wv = Math.max(W, maxRight), Hv = yTop * Wv / W;
+  svg.setAttribute('viewBox', `0 ${(yTop - Hv).toFixed(1)} ${Wv.toFixed(1)} ${Hv.toFixed(1)}`);
   svg.innerHTML = `
     <defs><linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--sky-1)"/><stop offset="1" stop-color="var(--sky-2)"/></linearGradient></defs>
-    <rect y="${(H - Hv).toFixed(1)}" width="${Wv.toFixed(1)}" height="${Hv.toFixed(1)}" fill="url(#sky)"/>
-    <rect x="0" y="${y0}" width="${Wv.toFixed(1)}" height="${H - y0}" class="ground"/>
-    <path d="${face}" class="hot face" data-pop="material" tabindex="0" role="button" aria-label="Change material"/>
-    <text class="lbl-face" x="12" y="${y0 - 12}">${esc(mat ? mat.name : 'Material')}</text>
-    <text class="lbl" x="${qStart - 30}" y="30">Truck line · ${N} truck${N === 1 ? '' : 's'}</text>
-    <text class="lbl-sm" x="${qStart - 30}" y="48">${esc(lineSummary(st))}</text>
-    <text class="lbl-sm" x="${qStart - 30}" y="66">Tap a truck to change it, × to take it out, + to add one.</text>
-    ${pads}${ex}${trucks}${slot}`;
+    <rect y="${(yTop - Hv).toFixed(1)}" width="${Wv.toFixed(1)}" height="${Hv.toFixed(1)}" fill="url(#sky)"/>
+    <g>${ground.replace(/x="-4000" (y="[^"]+") width="9000"/g, `x="0" $1 width="${Wv.toFixed(1)}"`)}</g>
+    ${body}${slot}`;
   buildRoadStrip();
 }
 function lineSummary(st) {
