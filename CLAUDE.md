@@ -25,7 +25,7 @@ mixed fleets and haul-profile CSV upload. Metric/Imperial toggle (state always S
 - `js/mathml.js` — tiny TeX-subset → native MathML converter (`m` inline, `mb` display, `texText` plain text); no dependencies
 - `js/data/dozers.js` — DOZERS (Equipment Data only, not used in calculations yet), DOZER_CURVES (CAT47 p.19-51…53 max dozing production, Lm³/h vs m, digitised), DOZER_FACTORS (p.19-55 job correction factors), DOZER_CLASSES (dozer, wheeldozer)
 - `js/data/equipment.js` — TRUCKS, LOADERS, MATERIALS (`digTm3`, `swellPct`, `bankTm3` for blasted; `looseOf()`), ROADS (road type), SURFACES (road surface condition), GRADING, SKY (weather = visibility), MONTHLY_TEMP_C, CONDITIONS, JOB_CONDITIONS, SOURCES
-- `data/sample-profile-evr.csv` — sample haul profile (see below)
+- `data/test-profile.csv` — test haul profile (see below)
 - `tools/bump-version.py` — stamps `?v=<timestamp>` on all CSS/JS references (index.html + every ES import). **Run before every push**, otherwise browsers keep old JS for up to 10 min (Pages cache) and the user sees no change.
 - `tests/engine.test.mjs` — validation; **run `node tests/engine.test.mjs` before every push (must print ALL PASSED)**
 
@@ -79,7 +79,7 @@ mixed fleets and haul-profile CSV upload. Metric/Imperial toggle (state always S
 - Default travel model = rimpull simulation with acceleration/braking (≤5 m steps); "steady" mode = textbook d/v for checking hand calcs.
 - Haul profile: first point = loading point, last = dump; loaded haul goes first→last, empty returns. Profile resampled to `segmentM` (default 100 m) to remove digitising noise.
 - Profile input for now: user sends Claude an image of an elevation-vs-distance chart → Claude digitises it to CSV (`distance_m,elevation_m`) → user uploads. Also accepts Minesite `x,y,z` polylines. Since 2026-11-27 the user can also draw/trace it in the built-in profile editor.
-- The sample profile = orange "EVR ElevBasemap ELK" line from the user's chart (Turnbull area), digitised by colour mask + gridline calibration (y = 5285.857 − 2.9179·elev px; 84 px/km; gaps where hidden behind the teal line filled from the teal line). 0–4500 m, 1662–1767 m, accuracy ≈ ±2 m / ±20 m.
+- The test profile (renamed 2026-12-31 at the user's request; keep company names out of it) = a line from the user's chart, digitised by colour mask + gridline calibration (y = 5285.857 − 2.9179·elev px; 84 px/km; gaps where hidden behind the teal line filled from the teal line). 0–4500 m, 1662–1767 m, accuracy ≈ ±2 m / ±20 m.
 
 ## Model decisions made 2026-11-27 (user's 11 feedback items)
 - **Material**: input = density at the dig face (in-situ) + swell dig face → truck; loose = dig/(1+swell); load stops at payload or usable body volume. Blasted rock: dig-face (muck pile) 2.3, swell 0, plus "solid rock density before blast" used ONLY for BCM. Results show BCM/h dug and LCM/h at dump.

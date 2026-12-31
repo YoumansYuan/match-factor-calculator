@@ -44,8 +44,8 @@ near('777E empty, level (≈ top speed)', steadySpeed(t777, 70753, 0, ctx).v, 65
 // 9. Rimpull envelope vs power check (777E: 708 kW × 0.85 / v at 40 km/h ≈ 5.5 t)
 near('777E rimpull @40 km/h (t)', interp(t777.rimpull, 40), 5.5, 0.7);
 
-// 10. Full scenario on the digitised EVR profile
-const csv = readFileSync(new URL('../data/sample-profile-evr.csv', import.meta.url), 'utf8').trim().split('\n').slice(1).map(l => l.split(',').map(Number));
+// 10. Full scenario on the digitised test profile
+const csv = readFileSync(new URL('../data/test-profile.csv', import.meta.url), 'utf8').trim().split('\n').slice(1).map(l => l.split(',').map(Number));
 const segs = buildSegments(csv, { segmentM: 100 });
 near('profile length (m)', segs.reduce((s, x) => s + x.len, 0), 4500, 1);
 const res = computeScenario({

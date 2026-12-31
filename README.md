@@ -38,7 +38,7 @@ js/engine.js          calculation engine (pure functions, SI units)
 js/units.js           metric / imperial conversion
 js/docs.js            Equipment Data and Method tabs
 js/data/equipment.js  equipment, materials, roads, weather, condition presets + sources
-data/sample-profile-evr.csv   sample haul profile (digitised)
+data/test-profile.csv   test haul profile (digitised)
 tests/engine.test.mjs validation tests (Node ≥ 18)
 ```
 

@@ -1,10 +1,10 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612090403';
-import { hToClock } from './conditions.js?v=202612090403';
-import { truckSVG, truckScale, truckGeom, loaderSVG, loaderScale, loaderGeom } from './machines.js?v=202612090403';
-import { byId } from './engine.js?v=202612090403';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612090403';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612310856';
+import { hToClock } from './conditions.js?v=202612310856';
+import { truckSVG, truckScale, truckGeom, loaderSVG, loaderScale, loaderGeom } from './machines.js?v=202612310856';
+import { byId } from './engine.js?v=202612310856';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612310856';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
