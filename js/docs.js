@@ -1,8 +1,8 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612310856';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202612310856';
-import { steadySpeed } from './engine.js?v=202612310856';
-import { DOZERS, DOZER_CLASSES, DOZER_CURVES, DOZER_CURVE_SRC, DOZER_FACTORS, DOZER_FACTOR_SRC } from './data/dozers.js?v=202612310856';
-import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612310856';
+import { TRUCKS, LOADERS, isRope, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612312104';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202612312104';
+import { steadySpeed } from './engine.js?v=202612312104';
+import { DOZERS, DOZER_CLASSES, DOZER_CURVES, DOZER_CURVE_SRC, DOZER_FACTORS, DOZER_FACTOR_SRC } from './data/dozers.js?v=202612312104';
+import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612312104';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';
@@ -18,12 +18,12 @@ const EQ_CLASSES = [
   { id: 'backhoe', name: 'Hydraulic excavators (backhoe)', group: 'loader' }, { id: 'shovel', name: 'Shovels (rope / face)', group: 'loader' },
   { id: 'grader', name: 'Motor graders', group: 'grader' }, ...DOZER_CLASSES,
 ];
-const brandKey = b => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo', Hitachi: 'hit' }[b] || 'other');
+const brandKey = b => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo', Hitachi: 'hit', Liebherr: 'lieb' }[b] || 'other');
 let eqFilter = (() => { try { return JSON.parse(localStorage.getItem('mfc-eq-filter')) || {}; } catch (e) { return {}; } })();
 const saveEqFilter = () => { try { localStorage.setItem('mfc-eq-filter', JSON.stringify(eqFilter)); } catch (e) { /* ignore */ } };
 
 function loaderDetail(l) {
-  const e = l.estimate || {}, shovel = l.cls === 'shovel';
+  const e = l.estimate || {}, shovel = l.cls === 'shovel', rope = isRope(l), rated = l.buckets.some(b => b.maxT);
   const ow = l.operatingWeightKg ? (l.operatingWeightKg[0] === l.operatingWeightKg[1] ? fmtU('kg', l.operatingWeightKg[0], 0) : `${fmt('kg', l.operatingWeightKg[0], 0)}–${fmt('kg', l.operatingWeightKg[1], 0)} ${unit('kg')}`) : 'not published';
   return `<div class="equip-grid"><div>${table([
     [l.electric ? 'Drive' : 'Net power', l.electric ? `electric${l.netPowerKw ? ` — main motors ${fmtU('power', l.netPowerKw, 0)} continuous` : ''}` : fmtU('power', l.netPowerKw, 0)], ['Engine / motors', esc(l.engine)],
@@ -32,7 +32,7 @@ function loaderDetail(l) {
     ['Altitude: power available', l.altitude.map(([a, f]) => `${fmt('len', a, 0)} ${unit('len')} → ${(f * 100).toFixed(1)} %`).join('; '), !!e.altitude],
     ['Engine load factor (fuel)', l.electric ? '— (no diesel)' : l.fuelLoadFactor, !l.electric],
   ])}<ul class="note">${srcList(l.src)}${typeof e.loadHeight === 'string' ? `<li>${est} ${esc(e.loadHeight)}</li>` : ''}${typeof e.cycle === 'string' ? `<li>${est} ${esc(e.cycle)}</li>` : ''}${l.matching ? `<li>${esc(l.matching)}</li>` : ''}</ul></div>
-  <div><table class="tbl"><thead><tr><th>${shovel ? 'Dipper' : 'Bucket'}</th><th>${shovel ? 'SAE struck' : 'Heaped'} (${unit('vol')})</th><th>${shovel ? 'Dump height, door open' : 'Max loading height'} (${unit('len')})</th>${shovel ? `<th>Rated payload / pass (${unit('mass')})</th>` : `<th>Stick (${unit('len')})</th>`}</tr></thead><tbody>${l.buckets.map(b => `<tr><td>${esc(b.label)}</td><td>${fmt('vol', b.m3, 1)}</td><td>${fmt('len', b.loadHeightM, 2)}${e.loadHeight ? ' ' + est : ''}</td><td>${shovel ? fmt('mass', b.maxT, 1) : b.stickM ? fmt('len', b.stickM, 2) : '—'}</td></tr>`).join('')}</tbody></table></div></div>`;
+  <div><table class="tbl"><thead><tr><th>${rope ? 'Dipper' : 'Bucket'}</th><th>${rope ? 'SAE struck' : 'Heaped'} (${unit('vol')})</th><th>${rope ? 'Dump height, door open' : 'Max loading height'} (${unit('len')})</th>${rated ? `<th>Max payload / pass (${unit('mass')})</th>` : ''}${shovel ? '' : `<th>Stick (${unit('len')})</th>`}</tr></thead><tbody>${l.buckets.map(b => `<tr><td>${esc(b.label)}</td><td>${fmt('vol', b.m3, 1)}</td><td>${fmt('len', b.loadHeightM, 2)}${e.loadHeight ? ' ' + est : ''}</td>${rated ? `<td>${fmt('mass', b.maxT, 1)}</td>` : ''}${shovel ? '' : `<td>${b.stickM ? fmt('len', b.stickM, 2) : '—'}</td>`}</tr>`).join('')}</tbody></table></div></div>`;
 }
 function graderDetail(g) {
   return `<div class="equip-grid"><div>${table([
@@ -97,7 +97,7 @@ function eqRow(m, kind) {
   const isT = kind === 'truck';
   const facts = isT
     ? `<span>${fmtU('kg', m.ratedPayloadKg, 0)}</span><span>${fmtU('vol', m.heapedM3, 0)} heaped</span><span>${fmtU('power', m.netPowerKw, 0)}</span><span>${fmtU('speed', m.topSpeedKmh, 0)}</span>`
-    : `<span>${m.cls === 'shovel' ? 'dipper' : 'bucket'} ${fmt('vol', Math.min(...m.buckets.map(b => b.m3)), 1)}–${fmtU('vol', Math.max(...m.buckets.map(b => b.m3)), 1)}</span><span>${m.electric ? 'electric' : fmtU('power', m.netPowerKw, 0)}</span><span>${m.operatingWeightKg ? fmtU('kg', m.operatingWeightKg[0], 0) : ''}</span><span>cycle C ${m.cycleS.C} s</span>`;
+    : `<span>${isRope(m) ? 'dipper' : 'bucket'} ${fmt('vol', Math.min(...m.buckets.map(b => b.m3)), 1)}–${fmtU('vol', Math.max(...m.buckets.map(b => b.m3)), 1)}</span><span>${m.electric ? 'electric' : fmtU('power', m.netPowerKw, 0)}</span><span>${m.operatingWeightKg ? fmtU('kg', m.operatingWeightKg[0], 0) : ''}</span><span>cycle C ${m.cycleS.C} s</span>`;
   const n = Object.keys(m.estimate || {}).length;
   return `<details class="eq-row" id="eq-${m.id}" data-cls="${m.cls}" data-brand="${esc(m.brand)}" data-q="${esc(`${m.name} ${m.brand} ${m.type}`.toLowerCase())}" data-kind="${kind}">
     <summary><span class="eq-sw b-${brandKey(m.brand)}"></span><b>${esc(m.name)}</b><small class="eq-type">${esc(m.type)}</small><span class="eq-facts">${facts}</span>${n ? `<span class="badge est">${n} estimated</span>` : ''}</summary>

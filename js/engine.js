@@ -2,7 +2,7 @@
 // Methods follow MIME 333 Ch.3 (Mitri & Sasmito), the Caterpillar Performance Handbook Ed.47,
 // the Komatsu Specifications & Application Handbook Ed.32 and Burt & Caccetta (2007, corrigendum 2008).
 
-import { TRUCKS, LOADERS, ROADS, SURFACES, GRADING, CONDITIONS, SETUPS, KOM_CYCLE_FACTOR, SWING_PROD, JOB_SWING_REF, effGrading, CRUSHED_ROCK } from './data/equipment.js?v=202612310856';
+import { TRUCKS, LOADERS, isRope, ROADS, SURFACES, GRADING, CONDITIONS, SETUPS, KOM_CYCLE_FACTOR, SWING_PROD, JOB_SWING_REF, effGrading, CRUSHED_ROCK } from './data/equipment.js?v=202612312104';
 
 export const G = 9.81;
 const BETA = 0.268;  // kg fuel / kW·h (MIME 333 formula sheet)
@@ -239,7 +239,7 @@ export function swingFactor(loader) {
   return swingProd(ref) / swingProd(swingOf(loader));
 }
 // Recommended passes per truck (SME Handbook 2011: hydraulic excavators / loaders 4–7, rope shovels 3–5)
-export const passRange = model => model && model.cls === 'shovel' ? [3, 5] : [4, 7];
+export const passRange = model => isRope(model) ? [3, 5] : [4, 7];
 
 export function passCount(raw, rule) {
   if (rule === 'exact') return raw;
@@ -253,7 +253,7 @@ export function passCount(raw, rule) {
 export function matchPair(truck, truckIn, loader, model, material, ops) {
   const fe = frostEffect(loader, material, ops);
   const ff = (loader.fillOverride ? +loader.fillOverride : material.fill) * fe.fillMult;
-  // a rope shovel's dipper is also limited by its rated payload per pass
+  // a bucket or dipper with a rated payload per pass is also limited by it
   const capT = +loader.maxPassT > 0 ? +loader.maxPassT : Infinity;
   const bucketT = Math.min(loader.bucketM3 * ff * material.looseTm3, capT);
   const bucketM3 = bucketT / material.looseTm3;
@@ -335,7 +335,7 @@ export function computeScenario(input) {
     const loadTimeS = pairs.reduce((s, p, j) => s + p.loadTimeS * w[j], 0) / wsum;
     pairs.forEach((p, j) => {
       const [pLo, pHi] = passRange(loaders[j].model);
-      if (p.n > pHi + 1e-9 || p.n < pLo - 1e-9) warnings.push(`${truck.name} × ${loaders[j].model.name}: ${(+p.n).toFixed(ops.passRule === 'exact' ? 1 : 0)} passes — outside the ${pLo}–${pHi} passes recommended for ${loaders[j].model.cls === 'shovel' ? 'rope shovels' : 'excavators'} (SME Handbook).`);
+      if (p.n > pHi + 1e-9 || p.n < pLo - 1e-9) warnings.push(`${truck.name} × ${loaders[j].model.name}: ${(+p.n).toFixed(ops.passRule === 'exact' ? 1 : 0)} passes — outside the ${pLo}–${pHi} passes recommended for ${isRope(loaders[j].model) ? 'rope shovels' : 'hydraulic excavators'} (SME Handbook).`);
       if (i === 0 && p.frost && p.frost.share * p.frost.strength > 0.6) warnings.push(`${loaders[j].model.name}: ${(p.frost.share * 100).toFixed(0)} % of the ${p.frost.faceH.toFixed(1)} m face is frozen with strong ice bonding — frozen ground this deep may need ripping or blasting before it can be dug.`);
       if (p.overloadPct > 10) warnings.push(`${truck.name} × ${loaders[j].model.name}: payload ${p.overloadPct.toFixed(0)} % over rated (CAT 10/10/20 policy: ≤ 10 % of loads may exceed +10 %).`);
       if (loaders[j].setup === 'bench' && +loaders[j].benchHeightM > 0 && +loaders[j].benchHeightM < truck.loadingHeightM - 1) warnings.push(`${loaders[j].model.name} bench (${(+loaders[j].benchHeightM).toFixed(1)} m) is well below the ${truck.name} rail height (${truck.loadingHeightM.toFixed(1)} m): the bucket still has to lift over the rail — bench ≈ rail height works best.`);

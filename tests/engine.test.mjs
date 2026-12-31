@@ -1,6 +1,6 @@
 // Run: node tests/engine.test.mjs
 import { readFileSync } from 'node:fs';
-import { matchFactor, passCount, steadySpeed, computeScenario, buildSegments, interp, matchPair } from '../js/engine.js';
+import { matchFactor, passCount, steadySpeed, computeScenario, buildSegments, interp, matchPair, passRange } from '../js/engine.js';
 import { TRUCKS, LOADERS, MATERIALS, looseOf } from '../js/data/equipment.js';
 import { solar, darkHours, waterTruckStatus, siteConditions, clockToH } from '../js/conditions.js';
 import { resolveRoad, setupFactor, loaderCycleS, frostEffect } from '../js/engine.js';
@@ -260,6 +260,21 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   near('crushed rock on ice, no grader: traction 0.55 − 0.43 × 0.7', ice1.mu, 0.55 - 0.43 * 0.7, 1e-9);
   near('no crushed rock: ice traction 0.12', ice0.mu, 0.12, 1e-9);
   near('coal in-situ 1.30 (user), SME swell factor 1.35', MATS.find(m => m.id === 'coal').digTm3, 1.30, 0);
+}
+
+// Liebherr R 9600: published pass match 240 t → 4, 300 t → 5, 330 t → 5–6 (HD bucket, 1.8 t/m³, full bucket)
+{
+  const L = LOADERS.find(x => x.id === 'liebr9600'), b = L.buckets.find(x => x.id === L.defaultBucket), T = { ...TRUCKS.find(x => x.id === 'cat797f'), heapedM3: 999 };
+  const p = kg => matchPair(T, { payloadKg: kg }, { modelId: L.id, bucketM3: b.m3, maxPassT: b.maxT, loadHeightM: b.loadHeightM, digDepthM: b.digDepthM, stickM: b.stickM, benchHeightM: b.stickM, setup: 'bench', jobCond: 'C', conditionId: 'new' }, L, { looseTm3: 1.8, fill: 1 }, { passRule: 'burt' });
+  near('R 9600 passes, 240 t truck', p(240000).n, 4, 0); near('R 9600 passes, 300 t truck', p(300000).n, 5, 0); near('R 9600 passes, 330 t truck', p(330000).n, 5, 0);
+  near('R 9600 payload per pass t', p(300000).bucketT, 67.5, 1e-9);
+  const heavy = matchPair(T, { payloadKg: 300000 }, { modelId: L.id, bucketM3: b.m3, maxPassT: b.maxT, setup: 'face', jobCond: 'C', conditionId: 'new' }, L, { looseTm3: 2.3, fill: 1 }, {});
+  near('R 9600 dense rock stops at the rated bucket payload', heavy.bucketT, 67.5, 1e-9);
+  for (const l of LOADERS.filter(x => x.brand === 'Liebherr')) {
+    near(`${l.name}: pass range 4–7`, passRange(l)[1], 7, 0);
+    if (l.cls === 'backhoe' && !l.buckets.every(x => x.stickM && x.digDepthM && x.maxT)) { fails++; console.log(`FAIL  ${l.name} bucket rows`); }
+  }
+  near('rope shovel pass range 3–5', passRange(LOADERS.find(x => x.id === 'ph4100xpc'))[1], 5, 0);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

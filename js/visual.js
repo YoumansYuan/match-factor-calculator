@@ -1,10 +1,10 @@
 // Visual (friendly) mode: a static mine scene you can click to change equipment,
 // plus plain-language results. Uses the same state and engine as the detailed calculator.
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612310856';
-import { hToClock } from './conditions.js?v=202612310856';
-import { truckSVG, truckScale, truckGeom, loaderSVG, loaderScale, loaderGeom } from './machines.js?v=202612310856';
-import { byId } from './engine.js?v=202612310856';
-import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612310856';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, SETUPS, setupsFor, isRope, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS } from './data/equipment.js?v=202612312104';
+import { hToClock } from './conditions.js?v=202612312104';
+import { truckSVG, truckScale, truckGeom, loaderSVG, loaderScale, loaderGeom } from './machines.js?v=202612312104';
+import { byId } from './engine.js?v=202612312104';
+import { unit, fmt, fmtU, toDisp, toSI } from './units.js?v=202612312104';
 
 let api = null;           // hooks into app.js
 let R = null;             // latest engine result
@@ -38,7 +38,7 @@ const activeTrucks = () => api.state().trucks.map((t, i) => (+t.count > 0 ? i : 
 const activeLoaders = () => api.state().loaders.map((l, i) => (+l.count > 0 ? i : -1)).filter(i => i >= 0);
 
 // ------------------------------------------------------------------ brand colours (machine drawings live in machines.js)
-const brandOf = m => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo', Hitachi: 'hit' }[m.brand] || 'other');
+const brandOf = m => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo', Hitachi: 'hit', Liebherr: 'lieb' }[m.brand] || 'other');
 const brandFill = m => `var(--b-${brandOf(m)})`;
 const truckColor = i => { const t = api && api.state().trucks[i]; const m = t && byId(TRUCKS, t.modelId); return m ? brandFill(m) : 'var(--accent)'; };
 // ------------------------------------------------------------------ static scene: excavator + a line of trucks
@@ -184,7 +184,7 @@ function renderFleetBar() {
   const st = api.state();
   const lo = st.loaders.map((l, i) => {
     const m = byId(LOADERS, l.modelId); const b = m.buckets.find(x => x.id === l.bucketId) || m.buckets[0];
-    return `<button class="chip" data-pop="loader:${i}"><span class="sw" style="background:${brandFill(m)}"></span><b>${esc(m.name)}</b> × ${+l.count || 0}<small>${fmt('vol', b.m3, 1)} ${unit('vol')} ${m.cls === 'shovel' ? 'dipper' : 'bucket'}</small></button>`;
+    return `<button class="chip" data-pop="loader:${i}"><span class="sw" style="background:${brandFill(m)}"></span><b>${esc(m.name)}</b> × ${+l.count || 0}<small>${fmt('vol', b.m3, 1)} ${unit('vol')} ${isRope(m) ? 'dipper' : 'bucket'}</small></button>`;
   }).join('');
   const tr = st.trucks.map((t, i) => {
     const m = byId(TRUCKS, t.modelId);
@@ -263,11 +263,12 @@ function modelCard(m, selected, kind, color) {
     // one frame per class, machines drawn to true scale inside it, so the cards show which machine is bigger
     ? `<svg viewBox="-70 -74 138 80" class="mc-ico"><g transform="scale(${truckScale(m).toFixed(3)})">${truckSVG(m)}</g></svg>`
     : m.cls === 'shovel'
-      ? `<svg viewBox="-76 -176 250 182" class="mc-ico"><g transform="scale(${loaderScale(m).toFixed(3)})">${loaderSVG(m)}</g></svg>`
+      ? `<svg viewBox="-76 -188 250 194" class="mc-ico"><g transform="scale(${loaderScale(m).toFixed(3)})">${loaderSVG(m)}</g></svg>`
+      : m.operatingWeightKg && m.operatingWeightKg[0] > 3e5 ? `<svg viewBox="-76 -188 250 194" class="mc-ico"><g transform="scale(${loaderScale(m).toFixed(3)})">${loaderSVG(m)}</g></svg>`
       : `<svg viewBox="-44 -112 156 118" class="mc-ico"><g transform="scale(${loaderScale(m).toFixed(3)})">${loaderSVG(m)}</g></svg>`;
   const facts = isT
     ? `${fmtU('kg', m.ratedPayloadKg, 0)} payload · ${fmtU('vol', m.heapedM3, 1)} body`
-    : `${m.electric ? 'electric' : fmtU('power', m.netPowerKw, 0)} · ${m.cls === 'shovel' ? 'dipper' : 'buckets'} ${fmt('vol', Math.min(...m.buckets.map(b => b.m3)), 1)}–${fmt('vol', Math.max(...m.buckets.map(b => b.m3)), 1)} ${unit('vol')}`;
+    : `${m.electric ? 'electric' : fmtU('power', m.netPowerKw, 0)} · ${isRope(m) ? 'dipper' : 'buckets'} ${fmt('vol', Math.min(...m.buckets.map(b => b.m3)), 1)}–${fmt('vol', Math.max(...m.buckets.map(b => b.m3)), 1)} ${unit('vol')}`;
   return `<button class="mcard ${selected ? 'sel' : ''}" data-pick="${kind}:${m.id}" data-brand="${esc(m.brand)}" data-cls="${m.cls}" data-q="${esc(`${m.name} ${m.brand} ${m.type}`.toLowerCase())}">${icon}<b>${esc(m.name)}</b><small>${esc(m.type)}</small><small>${facts}</small>${Object.keys(m.estimate || {}).length ? '<span class="badge est">some data estimated</span>' : ''}</button>`;
 }
 // Model picker for long lists: search + type + brand filters, cards grouped by type
@@ -423,7 +424,7 @@ function setupNote(i) {
   const m = byId(LOADERS, l.modelId), b = m.buckets.find(x => x.id === l.bucketId) || m.buckets[0];
   const L = { ...l, digDepthM: b.digDepthM, setup: l.setup || 'bench', benchHeightM: l.benchHeightM === '' || l.benchHeightM == null ? b.stickM : +l.benchHeightM };
   const f = api.setupFactor(L); if (!f.setup) return '';
-  if (f.setup.id === 'face') { const cyc0 = R && R.trucks[0] ? R.trucks[0].pairs[R.loaders.findIndex(x => x.modelId === l.modelId)] : null; return `${esc(f.setup.note)} Typical swing ${f.setup.swingDeg}°. Rated payload per pass ${b.maxT ? fmtU('mass', b.maxT, 1) : '—'} (a full dipper of dense material stops at this).${cyc0 ? ` Dipper cycle now <b>${cyc0.tc.toFixed(1)} s</b>.` : ''}`; }
+  if (f.setup.id === 'face') { const cyc0 = R && R.trucks[0] ? R.trucks[0].pairs[R.loaders.findIndex(x => x.modelId === l.modelId)] : null; return `${esc(f.setup.note)} Typical swing ${f.setup.swingDeg}°. Rated payload per pass ${b.maxT ? fmtU('mass', b.maxT, 1) : '—'} (a full load of dense material stops at this).${cyc0 ? ` Cycle now <b>${cyc0.tc.toFixed(1)} s</b>.` : ''}`; }
   const cyc = R && R.trucks[0] ? R.trucks[0].pairs[R.loaders.findIndex(x => x.modelId === l.modelId)] : null;
   return `${esc(f.setup.note)} Cycle-time factor <b>×${f.factor.toFixed(2)}</b> (Komatsu: ${f.setup.id === 'bench' ? `digging depth ${(f.ratio * 100).toFixed(0)} % of the ${fmtU('len', b.digDepthM, 2)} maximum → ${esc(f.row.name)}` : 'digging above the tracks → below 40 %'}, ${esc(f.col.name)}), typical swing ${f.setup.swingDeg}°.${f.setup.id === 'bench' && b.stickM && +L.benchHeightM > b.stickM + 0.05 ? ` <b>This bench is higher than the ${b.stickM} m stick</b> — CAT recommends no higher than the stick length.` : ''}${cyc ? ` Bucket cycle now <b>${cyc.tc.toFixed(1)} s</b>.` : ''}`;
 }

@@ -1,12 +1,12 @@
-import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612310856';
-import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612310856';
-import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612310856';
-import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612310856';
-import { renderEquipment, renderMethod } from './docs.js?v=202612310856';
-import { initVisual, updateVisual } from './visual.js?v=202612310856';
-import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612310856';
-import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612310856';
-import { CLIMATE } from './data/equipment.js?v=202612310856';
+import { TRUCKS, LOADERS, MATERIALS, ROADS, SURFACES, SKY, GRADING, GRADERS, GRADER_ASSUME, SETUPS, setupsFor, isRope, TRUCK_CLASSES, LOADER_CLASSES, LOADING_SIDES, CONDITIONS, JOB_CONDITIONS, ROAD_SRC, SOURCES, looseOf } from './data/equipment.js?v=202612312104';
+import { siteConditions, hToClock, clockToH } from './conditions.js?v=202612312104';
+import { computeScenario, sweepTrucks, production, resolveRoad, profileFromXYZ, byId, interp, setupFactor, swingOf, frostEffect } from './engine.js?v=202612312104';
+import { setSystem, getSystem, unit, toDisp, toSI, fmt, fmtU } from './units.js?v=202612312104';
+import { renderEquipment, renderMethod } from './docs.js?v=202612312104';
+import { initVisual, updateVisual } from './visual.js?v=202612312104';
+import { initProfileEditor, openProfileEditor } from './profile-editor.js?v=202612312104';
+import { runSchedule, levelLabel, CLIMATE_KEYS, CLIMATE_LABELS, climateMonth, frostMaterial, frostAt, FROST, LAPSE_C_PER_M } from './season.js?v=202612312104';
+import { CLIMATE } from './data/equipment.js?v=202612312104';
 
 // ------------------------------------------------------------------ state
 const DEFAULTS = {
@@ -529,7 +529,7 @@ function renderTags() {
   result.loaders.forEach((l, j) => {
     const tc = result.trucks[0]?.pairs[j]?.tc;
     const el = $(`#ltag-${active[j]}`);
-    if (el) el.innerHTML = `${l.model.electric ? 'Electric drive (no diesel)' : `Net ${fmtU('power', l.model.netPowerKw, 0)}`} · ${l.model.cls === 'shovel' ? 'dipper' : 'bucket'} ${fmtU('vol', l.bucketM3, 1)} · max loading height ${fmtU('len', l.loadHeightM, 1)} · ${setupTag(l)} · cycle used <b>${tc ? tc.toFixed(1) : '—'} s</b> · availability ${(l.A * 100).toFixed(0)} %${Object.keys(l.model.estimate).length ? ' · <span class="badge est">cycle times are handbook estimates</span>' : ''}`;
+    if (el) el.innerHTML = `${l.model.electric ? 'Electric drive (no diesel)' : `Net ${fmtU('power', l.model.netPowerKw, 0)}`} · ${isRope(l.model) ? 'dipper' : 'bucket'} ${fmtU('vol', l.bucketM3, 1)} · max loading height ${fmtU('len', l.loadHeightM, 1)} · ${setupTag(l)} · cycle used <b>${tc ? tc.toFixed(1) : '—'} s</b> · availability ${(l.A * 100).toFixed(0)} %${Object.keys(l.model.estimate).length ? ' · <span class="badge est">cycle times are handbook estimates</span>' : ''}`;
   });
 }
 
@@ -1154,7 +1154,7 @@ function buildReport(mode = printMode) {
   const loaderCards = r.loaders.map((l, j) => {
     const raw = active[j] || {}, b = l.model.buckets.find(x => x.id === raw.bucketId) || {}, f = setupFactor(l), side = byId(LOADING_SIDES, l.loadingSide || 'single');
     const tc = r.trucks[0]?.pairs[j]?.tc;
-    return `<div class="pr-unit"><div class="pr-n">${+raw.count || 1}<small> ×</small></div><div><b>${esc(l.model.name)}</b><small>${fmtU('vol', l.bucketM3, 1)} ${l.model.cls === 'shovel' ? 'dipper' : 'bucket'}${b.maxT ? ` (≤ ${fmtU('mass', b.maxT, 0)}/pass)` : ''} · cycle ${tc ? tc.toFixed(1) : '—'} s · ${esc(f.setup ? f.setup.short : '')}${f.setup && f.setup.id === 'bench' ? ` ${fmtU('len', +l.benchHeightM || 0, 1)}` : ''} · ${esc(side ? side.short : '')} · avail.&nbsp;${(l.A * 100).toFixed(0)}&nbsp;%</small></div></div>`;
+    return `<div class="pr-unit"><div class="pr-n">${+raw.count || 1}<small> ×</small></div><div><b>${esc(l.model.name)}</b><small>${fmtU('vol', l.bucketM3, 1)} ${isRope(l.model) ? 'dipper' : 'bucket'}${b.maxT ? ` (≤ ${fmtU('mass', b.maxT, 0)}/pass)` : ''} · cycle ${tc ? tc.toFixed(1) : '—'} s · ${esc(f.setup ? f.setup.short : '')}${f.setup && f.setup.id === 'bench' ? ` ${fmtU('len', +l.benchHeightM || 0, 1)}` : ''} · ${esc(side ? side.short : '')} · avail.&nbsp;${(l.A * 100).toFixed(0)}&nbsp;%</small></div></div>`;
   }).join('');
   const truckCards = r.trucks.map(t => `<div class="pr-unit"><div class="pr-n">${t.n}<small> ×</small></div><div><b>${esc(t.truck.name)}</b><small>${fmtU('mass', t.loadT, 1)} per load · ${t.pairs.map(x => (+x.n).toFixed(o.passRule === 'exact' ? 1 : 0)).join(' / ')} passes · cycle ${min(t.ct)} min · avail.&nbsp;${(t.A * 100).toFixed(0)}&nbsp;%</small></div></div>`).join('');
   const cyc = r.trucks.map(t => `<tr><td class="nw"><b>${esc(t.truck.name)}</b></td><td>${min(t.spotS)}</td><td>${min(t.loadTimeS)}</td><td>${min(t.haul.t)}</td><td>${min(t.dumpS)}</td><td>${min(t.ret.t)}</td><td><b>${min(t.ct)}</b></td><td>${fmt('speed', r.totalHaulM / t.haul.t * 3.6, 0)} / ${fmt('speed', r.totalHaulM / t.ret.t * 3.6, 0)} ${unit('speed')}</td></tr>`).join('');

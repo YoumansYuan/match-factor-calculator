@@ -20,6 +20,9 @@ export const SOURCES = {
   CAT395: 'Cat 395 specifications AEXQ2935-04 (2024) and 395 Technical Specifications build 07A (2020)',
   HIT470: 'Hitachi ZX470LC-6 brochure (17-08) and ZX490LC-7H spec sheet KS-EN591-NA-US (08/2024)',
   HIT690: 'Hitachi ZX690LC-7H excavator spec sheet KS-EN656NA-US-R (hitachicm.com, 08/2026)',
+  LIEB9600: 'Liebherr R 9600 Generation 8 brochure (liebherr.com)',
+  LIEB9800: 'Liebherr R 9800 brochures, backhoe and face shovel (liebherr.com)',
+  LIEBJOB: 'Liebherr job reports: R 9600 Curragh North (2021); R 9800 Kalimantan and R 9800 New South Wales (2024)',
   CAT385C: 'Cat 385C L Hydraulic Excavator specalog',
   KOM32: 'Komatsu Specifications & Application Handbook, Edition 32 (2019) — excavator conversion factor p.15A-10, backhoe vs same-floor loading p.3A-131',
   MIME333: 'McGill MIME 333 Materials Handling — Ch.3 Loading & Haulage Equipment (Mitri & Sasmito)',
@@ -675,7 +678,114 @@ export const LOADERS = [
     src: { specs: 'PH4100AC90 — nominal dipper 42–49 m³ SAE struck (54–64 yd³), nominal payload 73–82 t, rated suspended load 173 t, dumping height (door open) 10.2 m', cycle: 'SME Handbook 2011 §10.3 (Humphrey & Wagner): rope-shovel cycle 30–35 s typical; Komatsu publishes no cycle time', altitude: 'Electric drive — no engine altitude derate' },
     estimate: { cycle: 'Komatsu publishes no cycle time: A–E bracket the SME 10.3 typical 30–35 s rope-shovel cycle.' },
   },
-
+  {
+    id: 'liebr9800', brand: 'Liebherr', cls: 'backhoe', hydraulic: true,
+    name: 'Liebherr R 9800',
+    type: 'Hydraulic excavator (backhoe)',
+    netPowerKw: 2984, // rated engine power as printed by Liebherr
+    operatingWeightKg: [800000, 800000],
+    engine: '2 × Cummins QSK60, 2 984 kW (2 × MTU 12V4000, 2 850 kW, or electric 3 400 kW optional)',
+    swingRpm: null,
+    fuelTankL: 19690,
+    buckets: [ // Liebherr bucket table; maxT = capacity × the highest material density Liebherr allows for that bucket
+      { id: 'hd475', label: 'HD 47.5 m³ (≤ 1.8 t/m³) — Liebherr standard', m3: 47.5, loadHeightM: 10.9, maxT: 85.5, digDepthM: 9.0, stickM: 5.0 },
+      { id: 'hd45', label: 'HD 45.0 m³ (≤ 1.9 t/m³)', m3: 45.0, loadHeightM: 10.9, maxT: 85.5, digDepthM: 9.0, stickM: 5.0 },
+      { id: 'hd52', label: 'HD 52.0 m³ (≤ 1.6 t/m³)', m3: 52.0, loadHeightM: 10.9, maxT: 83.2, digDepthM: 9.0, stickM: 5.0 },
+      { id: 'xhd47', label: 'XHD 47.0 m³, rock (≤ 1.75 t/m³)', m3: 47.0, loadHeightM: 10.9, maxT: 82.2, digDepthM: 9.0, stickM: 5.0 },
+    ],
+    defaultBucket: 'hd475',
+    cycleS: { A: 25, B: 28, C: 31, D: 36, E: 42 },
+    altitude: [[0, 1], [3000, 1], [4600, 0.9]],
+    fuelLoadFactor: 0.55,
+    matching: 'Liebherr: designed to load 240, 290 and 360 t class trucks; job reports show about 4 passes for a 320 to 360 t truck.',
+    src: {
+      specs: 'LIEB9800 — 800 000 kg; backhoe, 11.75 m boom, 5.0 m stick: max digging depth 9.0 m, max dumping height 10.9 m, reach 20.1 m; fuel tank 19 690 L (LIEBJOB); bucket table with maximum material density per bucket',
+      cycle: 'LIEBJOB — Liebherr job reports for the R 9800: as low as 28 s per pass (Kalimantan, 45 m³ backhoe) and under 30 s (48 m³ bucket); no average is published',
+      altitude: 'Not published — assumed no derate below 3000 m',
+    },
+    estimate: { cycle: 'Liebherr prints only best cycle times for the R 9800 (28 to 30 s), no average: A–E bracket them, one second slower than the R 9600.', altitude: true, payload: 'Payload per pass = bucket capacity × the maximum material density printed for the bucket.' },
+  },
+  {
+    id: 'liebr9600', brand: 'Liebherr', cls: 'backhoe', hydraulic: true,
+    name: 'Liebherr R 9600',
+    type: 'Hydraulic excavator (backhoe)',
+    netPowerKw: 2500, // rated engine power as printed by Liebherr
+    operatingWeightKg: [633000, 633000],
+    engine: '2 × Liebherr D9812 or Cummins, 2 500 kW',
+    swingRpm: 3.7,
+    fuelTankL: 14067,
+    buckets: [ // Liebherr bucket table; maxT = capacity × the highest material density Liebherr allows for that bucket
+      { id: 'hd375', label: 'HD 37.5 m³ (≤ 1.8 t/m³) — Liebherr standard', m3: 37.5, loadHeightM: 10.6, maxT: 67.5, digDepthM: 8.1, stickM: 5.0 },
+      { id: 'gp39', label: 'GP 39.0 m³ (≤ 1.8 t/m³)', m3: 39.0, loadHeightM: 10.6, maxT: 70.2, digDepthM: 8.1, stickM: 5.0 },
+      { id: 'hd40', label: 'HD 40.0 m³ (≤ 1.65 t/m³)', m3: 40.0, loadHeightM: 10.6, maxT: 66.0, digDepthM: 8.1, stickM: 5.0 },
+      { id: 'xhd333', label: 'XHD 33.3 m³, rock (≤ 2.05 t/m³)', m3: 33.3, loadHeightM: 10.6, maxT: 68.3, digDepthM: 8.1, stickM: 5.0 },
+    ],
+    defaultBucket: 'hd375',
+    cycleS: { A: 24, B: 27, C: 30, D: 35, E: 41 },
+    altitude: [[0, 1], [3000, 1], [4600, 0.9]],
+    fuelLoadFactor: 0.55,
+    matching: 'Liebherr: 4 passes for a 240 t truck, 5 for a 300 t truck, 5 to 6 for a 330 t truck.',
+    src: {
+      specs: 'LIEB9600 — 633 000 kg; backhoe, 10.9 m boom, 5.0 m stick: max digging depth 8.1 m, max dumping height 10.6 m, reach 19.2 m; swing 0–3.7 rpm; fuel tank 14 067 L; bucket table with maximum material density per bucket',
+      cycle: 'LIEBJOB — Liebherr job report, Curragh North (April 2021, 78 loads, 40 m³ bucket, sticky clay-rich overburden): average cycle 29.9 s for the R 9600',
+      altitude: 'Not published — assumed no derate below 3000 m',
+    },
+    estimate: { cycle: 'A–E bracket the 29.9 s average that Liebherr measured at one mine (a maker report in clay-rich overburden, 40 m³ bucket).', altitude: true, payload: 'Payload per pass = bucket capacity × the maximum material density printed for the bucket.' },
+  },
+  {
+    id: 'liebr9800fs', brand: 'Liebherr', cls: 'shovel', hydraulic: true,
+    name: 'Liebherr R 9800 face shovel',
+    type: 'Hydraulic face shovel',
+    netPowerKw: 2984, // rated engine power as printed by Liebherr
+    operatingWeightKg: [810000, 810000],
+    engine: '2 × Cummins QSK60, 2 984 kW (2 × MTU 12V4000, 2 850 kW, or electric 3 400 kW optional)',
+    swingRpm: null,
+    fuelTankL: 19690,
+    buckets: [ // Liebherr bucket table; maxT = capacity × the highest material density Liebherr allows for that bucket
+      { id: 'hd42', label: 'HD 42.0 m³ (≤ 1.8 t/m³) — Liebherr standard', m3: 42.0, loadHeightM: 12.4, maxT: 75.6 },
+      { id: 'hd40', label: 'HD 40.0 m³ (≤ 1.9 t/m³)', m3: 40.0, loadHeightM: 12.4, maxT: 76.0 },
+      { id: 'hd44', label: 'HD 44.0 m³ (≤ 1.7 t/m³)', m3: 44.0, loadHeightM: 12.4, maxT: 74.8 },
+      { id: 'xhd38', label: 'XHD 38.0 m³, rock (≤ 2.0 t/m³)', m3: 38.0, loadHeightM: 12.4, maxT: 76.0 },
+    ],
+    defaultBucket: 'hd42',
+    cycleS: { A: 25, B: 28, C: 31, D: 36, E: 42 },
+    altitude: [[0, 1], [3000, 1], [4600, 0.9]],
+    fuelLoadFactor: 0.55,
+    matching: 'Liebherr: designed to load 240, 290 and 360 t class trucks.',
+    src: {
+      specs: 'LIEB9800 — 810 000 kg; face shovel, 8.55 m boom, 5.45 m stick: max dumping height 12.4 m, max crowd length 5.4 m, reach at ground 16.0 m; fuel tank 19 690 L (LIEBJOB); bucket table with maximum material density per bucket',
+      cycle: 'LIEBJOB — Liebherr job reports for the R 9800: as low as 28 s per pass (Kalimantan, 45 m³ backhoe) and under 30 s (48 m³ bucket); no average is published',
+      altitude: 'Not published — assumed no derate below 3000 m',
+    },
+    estimate: { cycle: 'Liebherr prints only best cycle times for the R 9800 (28 to 30 s), no average: A–E bracket them, one second slower than the R 9600. The same values are used for the face shovel.', altitude: true, payload: 'Payload per pass = bucket capacity × the maximum material density printed for the bucket.' },
+  },
+  {
+    id: 'liebr9600fs', brand: 'Liebherr', cls: 'shovel', hydraulic: true,
+    name: 'Liebherr R 9600 face shovel',
+    type: 'Hydraulic face shovel',
+    netPowerKw: 2500, // rated engine power as printed by Liebherr
+    operatingWeightKg: [645000, 645000],
+    engine: '2 × Liebherr D9812 or Cummins, 2 500 kW',
+    swingRpm: 3.7,
+    fuelTankL: 14067,
+    buckets: [ // Liebherr bucket table; maxT = capacity × the highest material density Liebherr allows for that bucket
+      { id: 'hd37', label: 'HD 37.0 m³ (≤ 1.8 t/m³) — Liebherr standard', m3: 37.0, loadHeightM: 12.4, maxT: 66.6 },
+      { id: 'gp385', label: 'GP 38.5 m³ (≤ 1.8 t/m³)', m3: 38.5, loadHeightM: 12.4, maxT: 69.3 },
+      { id: 'hd39', label: 'HD 39.0 m³ (≤ 1.65 t/m³)', m3: 39.0, loadHeightM: 12.4, maxT: 64.3 },
+      { id: 'xhd34', label: 'XHD 34.0 m³, rock (≤ 2.0 t/m³)', m3: 34.0, loadHeightM: 12.4, maxT: 68.0 },
+    ],
+    defaultBucket: 'hd37',
+    cycleS: { A: 24, B: 27, C: 30, D: 35, E: 41 },
+    altitude: [[0, 1], [3000, 1], [4600, 0.9]],
+    fuelLoadFactor: 0.55,
+    matching: 'Liebherr: 4 passes for a 240 t truck, 5 for a 300 t truck, 5 to 6 for a 330 t truck.',
+    src: {
+      specs: 'LIEB9600 — 645 000 kg; face shovel, 7.9 m boom, 5.1 m stick: max dumping height 12.4 m, max crowd length 4.8 m, reach at ground 15.9 m; swing 0–3.7 rpm; fuel tank 14 067 L; bucket table with maximum material density per bucket',
+      cycle: 'LIEBJOB — Liebherr job report, Curragh North (April 2021, 78 loads, 40 m³ bucket, sticky clay-rich overburden): average cycle 29.9 s for the R 9600',
+      altitude: 'Not published — assumed no derate below 3000 m',
+    },
+    estimate: { cycle: 'A–E bracket the 29.9 s average that Liebherr measured at one mine (a maker report in clay-rich overburden, 40 m³ bucket). The same values are used for the face shovel.', altitude: true, payload: 'Payload per pass = bucket capacity × the maximum material density printed for the bucket.' },
+  },
 ];
 
 // Materials — entered as density at the dig face + swell from dig face to truck.
@@ -831,6 +941,8 @@ export const JOB_SWING_REF = { A: 45, B: 60, C: 90, D: 120, E: 150 };
 
 // Brand and class for filters and pickers (filled in for models that do not set them)
 export const TRUCK_CLASSES = [{ id: 'rigid', name: 'Rigid body trucks' }, { id: 'adt', name: 'Articulated trucks (ADT)' }];
+// rope shovel = dipper with struck volume and a door; a hydraulic face shovel shares the class but has a heaped bucket
+export const isRope = m => !!m && m.cls === 'shovel' && !m.hydraulic;
 export const LOADER_CLASSES = [{ id: 'backhoe', name: 'Hydraulic excavators (backhoe)' }, { id: 'shovel', name: 'Shovels (rope / face shovel)' }];
 const brandFromName = n => (/^CAT\b/i.test(n) ? 'CAT' : /deere/i.test(n) ? 'John Deere' : /volvo/i.test(n) ? 'Volvo' : /komatsu/i.test(n) ? 'Komatsu' : /^P&H/.test(n) ? 'P&H' : /hitachi/i.test(n) ? 'Hitachi' : /liebherr/i.test(n) ? 'Liebherr' : 'Other');
 TRUCKS.forEach(t => { t.brand = t.brand || brandFromName(t.name); t.cls = t.cls || (/articulated/i.test(t.type) ? 'adt' : 'rigid'); });

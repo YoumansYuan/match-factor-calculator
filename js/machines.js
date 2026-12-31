@@ -6,7 +6,7 @@
 export const U_PER_M = 8;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const f = n => (+n).toFixed(1);
-const brandOf = m => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo', Hitachi: 'hit' }[m.brand] || 'other');
+const brandOf = m => ({ CAT: 'cat', 'John Deere': 'jd', Komatsu: 'kom', 'P&H': 'kom', Volvo: 'volvo', Hitachi: 'hit', Liebherr: 'lieb' }[m.brand] || 'other');
 const fill = m => `var(--b-${brandOf(m)})`;
 const isADT = m => m.cls === 'adt';
 
@@ -125,11 +125,12 @@ export const truckSVG = m => (isADT(m) ? adtSVG(m) : rigidSVG(m));
 // backhoe reference = CAT 390F L (86 t; track 6.4 m long, cab 3.8 m high, boom 8.4 m, stick 3.9 m).
 // Other excavators scale with the cube root of operating weight. Rope shovel reference = P&H 4100XPC (true size).
 export function loaderScale(m) {
-  if (m.cls === 'shovel') return clamp(Math.cbrt(Math.max(...m.buckets.map(b => b.m3)) / 61.2), 0.85, 1.1);
-  return m.operatingWeightKg ? clamp(Math.cbrt(m.operatingWeightKg[0] / 86000), 0.7, 1.25) : 1;
+  if (m.cls === 'shovel' && !m.hydraulic) return clamp(Math.cbrt(Math.max(...m.buckets.map(b => b.m3)) / 61.2), 0.85, 1.1);
+  return m.operatingWeightKg ? clamp(Math.cbrt(m.operatingWeightKg[0] / 86000), 0.7, 2.15) : 1;
 }
 // reach = bucket centre x; rear / front = footprint ends; top = highest point (all at scale 1, drawing units)
-export const loaderGeom = (m, pose = 'dump') => (m.cls === 'shovel'
+export const loaderGeom = (m, pose = 'dump') => (m.cls === 'shovel' && m.hydraulic
+  ? { reach: 66, rear: -33, front: 27, top: -76 } : m.cls === 'shovel'
   ? { reach: 131, rear: -64, front: 50, top: -158 }
   : { reach: 63, rear: -33, front: 27, top: pose === 'low' ? -52 : -86 });
 
@@ -139,7 +140,7 @@ const POSES = {
   low: { F: [6, -16], K: [26, -52], A: [50, -44], P: [71, -13] },
 };
 function excavatorSVG(m, pose = 'dump') {
-  const c = fill(m), b = brandOf(m), { F, K, A, P } = POSES[pose] || POSES.dump;
+  const c = fill(m), b = brandOf(m), { F, K, A, P } = POSES[pose] || POSES.dump, big = m.operatingWeightKg && m.operatingWeightKg[0] > 3e5;
   const rollers = [-13, -6.5, 0, 6.5, 13].map(x => `<circle cx="${x}" cy="-2.6" r="2" class="roller"/>`).join('');
   const sprTeeth = Array.from({ length: 9 }, (_, k) => { const a = k * 2 * Math.PI / 9; return `<circle cx="${f(-21 + Math.cos(a) * 4.2)}" cy="${f(-5 + Math.sin(a) * 4.2)}" r=".7" class="md"/>`; }).join('');
   const under = `
@@ -187,7 +188,7 @@ function excavatorSVG(m, pose = 'dump') {
     <path d="M3.5,-24 L15.4,-24 L15.4,-16.5 L3.5,-16.5 Z" class="shade"/>
     <rect x="8" y="-22" width="2.2" height=".8" class="md"/>
     <path d="M16.5,-33 L18.5,-33 L18.5,-29" class="rail"/><path d="M1,-15 L1,-23 M1,-17 H-1 M1,-20 H-1" class="rail"/>`;
-  return `<g class="brand-${b} exc">${under}<g class="ex-up">${house}${boom}${stick}${bucket}${cab}</g></g>`;
+  return `<g class="brand-${b} exc">${under}<g class="ex-up">${big ? miningHouse(c) : house}<!--front-->${boom}${stick}${bucket}<!--front-->${big ? miningCab(c) : cab}</g></g>`;
 }
 
 function shovelSVG(m) {
@@ -225,4 +226,37 @@ function shovelSVG(m) {
       <path d="M18,-82.5 L28,-82.5 L28,-74 L16.5,-74 Z M29,-82.5 L41,-82.5 L42.2,-74 L29,-74 Z" class="gl"/>
     </g></g>`;
 }
-export const loaderSVG = (m, pose) => (m.cls === 'shovel' ? shovelSVG(m) : excavatorSVG(m, pose));
+// Mining-size superstructure (reference: Liebherr R 9600, eye level 8.4 m): tall machinery house, small cab on a pedestal
+function miningHouse(c) {
+  return `
+    <path d="M-31,-13 L16,-13 L16,-15.5 L-31,-15.5 Z" class="md"/>
+    <path d="M-34,-15 L-34,-32 L-19,-32 L-19,-15 Z" fill="${c}" class="pnl"/>
+    <path d="M-19,-15 L-19,-32 L2,-32 L2,-15 Z" fill="${c}" class="pnl"/>
+    <path d="M-34,-21 L2,-21" class="seam"/><path d="M-26.5,-32 V-15 M-12,-32 V-15 M-5,-32 V-15" class="seam"/>
+    <path d="M-32.5,-30 H-28 M-32.5,-28 H-28 M-32.5,-26 H-28 M-32.5,-24 H-28 M-25,-30 H-20.5 M-25,-28 H-20.5 M-25,-26 H-20.5 M-25,-24 H-20.5 M-17.5,-30 H-13.5 M-17.5,-28 H-13.5 M-17.5,-26 H-13.5" class="vent"/>
+    <rect x="-16" y="-37" width="1.8" height="5" class="md"/><rect x="-11" y="-37" width="1.8" height="5" class="md"/>
+    <path d="M-34,-32 V-34.6 H0 M-28,-32 V-34.6 M-22,-32 V-34.6 M-7,-32 V-34.6 M0,-32 V-34.6" class="rail"/>
+    <path d="M-34,-15 L-38,-7 M-36,-11 H-33 M-37,-9 H-34" class="rail"/>`;
+}
+function miningCab(c) {
+  return `
+    <path d="M2,-15 L2,-29.5 L14,-29.5 L14,-15 Z" fill="${c}" class="pnl"/><path d="M3.5,-27.5 H12.5 V-17 H3.5 Z" class="shade"/>
+    <path d="M4,-29.5 L4,-38 L13,-38 L15.2,-33 L15.2,-29.5 Z" fill="${c}" class="pnl"/>
+    <path d="M5,-36.9 L9,-36.9 L9,-31 L5,-31 Z M9.8,-36.9 L12.4,-36.9 L14.2,-32.8 L14.2,-31 L9.8,-31 Z" class="gl"/>
+    <path d="M2,-29.5 V-32 H4 M15.2,-29.5 H17 V-32.5" class="rail"/>`;
+}
+// Hydraulic face shovel: boom and stick push the bucket forward and up, teeth away from the machine, load drops through the bottom flap
+function faceShovelSVG(m) {
+  const base = excavatorSVG(m, 'dump').split('<!--front-->'), c = fill(m);
+  const F = [8, -17], A = [38, -57], P = [59, -44];
+  const front = `
+    <path d="${beam(F, A, 11, 8)}" fill="${c}" class="pnl"/><path d="${beam(lerp(F, A, 0.18), lerp(F, A, 0.88), 3)}" class="shade"/>
+    ${cyl([15, -14], lerp(F, A, 0.68), 3.6)}
+    <path d="${beam(A, P, 7.5, 6)}" fill="${c}" class="pnl"/>${cyl(lerp(F, A, 0.42), lerp(A, P, 0.62), 3)}${cyl(lerp(F, A, 0.9), [P[0] + 3, P[1] - 8], 2.6)}
+    ${pin(A, 2)}
+    <path class="ex-bload" d="M59,-57 Q70,-67 82,-56 Z"/>
+    <path d="M57,-57 L83,-56 L80,-41 Q72,-36 60,-38 Z" class="bucket"/><path d="M66,-56.5 L65,-38" class="shade-line"/>
+    <path d="M83,-56 L87,-57.5 L82.4,-52.6 Z M82.2,-51.6 L86,-53 L81.6,-48.4 Z M81.3,-47.4 L85,-48.6 L80.6,-44.2 Z" class="tooth"/>${pin(P, 1.8)}`;
+  return base[0] + front + base[2];
+}
+export const loaderSVG = (m, pose) => (m.cls === 'shovel' ? (m.hydraulic ? faceShovelSVG(m) : shovelSVG(m)) : excavatorSVG(m, pose));
