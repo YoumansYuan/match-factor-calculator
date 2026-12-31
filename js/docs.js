@@ -1,8 +1,8 @@
-import { TRUCKS, LOADERS, isRope, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612312104';
-import { unit, fmt, fmtU, toDisp } from './units.js?v=202612312104';
-import { steadySpeed } from './engine.js?v=202612312104';
-import { DOZERS, DOZER_CLASSES, DOZER_CURVES, DOZER_CURVE_SRC, DOZER_FACTORS, DOZER_FACTOR_SRC } from './data/dozers.js?v=202612312104';
-import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612312104';
+import { TRUCKS, LOADERS, isRope, MATERIALS, ROADS, SURFACES, GRADING, SKY, VIS_SRC, MONTHLY_TEMP_C, SETUPS, KOM_CYCLE_FACTOR, CONDITIONS, ROAD_SRC, SOURCES, GRADERS, GRADER_SRC, looseOf } from './data/equipment.js?v=202612312112';
+import { unit, fmt, fmtU, toDisp } from './units.js?v=202612312112';
+import { steadySpeed } from './engine.js?v=202612312112';
+import { DOZERS, DOZER_CLASSES, DOZER_CURVES, DOZER_CURVE_SRC, DOZER_FACTORS, DOZER_FACTOR_SRC } from './data/dozers.js?v=202612312112';
+import { methodHTML, buildIndex, search, snippet, SEARCH_SUGGEST } from './method.js?v=202612312112';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const est = '<span class="badge est">estimate</span>';

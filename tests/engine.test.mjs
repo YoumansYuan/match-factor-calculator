@@ -277,5 +277,22 @@ if (!(t.haul.t > st.haul.t)) { fails++; console.log('FAIL  simulation should be 
   near('rope shovel pass range 3–5', passRange(LOADERS.find(x => x.id === 'ph4100xpc'))[1], 5, 0);
 }
 
+// the coal strategic planner loads js/engine.js from this site: these names, fields and this answer must stay
+{
+  const e = await import('../js/engine.js');
+  for (const k of ['computeScenario', 'matchFactor', 'TRUCKS', 'LOADERS', 'MATERIALS']) if (!e[k]) { fails++; console.log(`FAIL  engine.js no longer exports ${k}`); }
+  near('planner: known match factor', e.matchFactor([{ n: 10, ct: 1200 }], [{ n: 2 }], [[150]]), 0.625, 1e-9);
+  const face = e.LOADERS.find(l => l.id === 'liebr9600fs'), b = face.buckets.find(x => x.id === face.defaultBucket);
+  const r = e.computeScenario({
+    site: { roadId: 'firm', surfaceId: 'dry', gradingId: 'shift', tempC: 5, speedLimitKmh: 60, downhillLimitKmh: 35, downhillGradePct: -3 },
+    material: { looseTm3: 2.3, fill: 0.85 }, trucks: [{ modelId: 'kom930e5', count: 5, conditionId: 'good' }],
+    loaders: [{ modelId: face.id, count: 1, bucketM3: b.m3, maxPassT: b.maxT, loadHeightM: b.loadHeightM, setup: 'face', loadingSide: 'single', jobCond: 'C', conditionId: 'good' }],
+    profile: { points: [[0, 1000], [1000, 1000], [2000, 1080], [5000, 1080]], segmentM: 100, loadAreaM: 50, dumpAreaM: 50 },
+    ops: { jobEff: 1, utilization: 1, truckUtil: 1, condFactor: 1, bunching: 1, shiftH: 12, shiftsPerDay: 2, daysPerYear: 365, passRule: 'third', loadTimeMethod: 'n', travelModel: 'sim', brakingDecel: 0.6, massFactor: 1.05, idleLF: 0.15, hotRetarderDeratePerC: 0.01, firstPassFrac: 0.2, binomialAvail: false },
+  });
+  const t = r.trucks[0];
+  if (!(t.ct > 600 && t.ct < 2400 && t.loadT > 200 && r.lt[0][0] > 60 && t.truck.ratedPayloadKg > 0 && t.pairs[0].n > 0)) { fails++; console.log('FAIL  planner: haul cycle fields', t.ct, t.loadT, r.lt); }
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
 process.exit(fails ? 1 : 0);
