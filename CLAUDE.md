@@ -118,3 +118,6 @@ Tip: stage PDFs into the container and use `pdftotext -layout`; chart pages are 
 3. ~~In-browser profile drawing~~ done (editor with trace-over-image). Still possible: automatic colour-mask digitising of a chart image.
 4. Cost per tonne (MCS cost data from MIME 426 capstone is on the drive: `00 Capstone MIME-426…\01 MCS 成本资料…`).
 5. Optional: more ADTs (CAT 740 GC / 745 variants, Volvo, Bell), wheel loaders (CAT 992/994).
+
+## License
+No open-source license (user removed MIT on 2026-12-31): all rights reserved, see README. The repo stays public because the coal planner loads `js/engine.js` from the live site.

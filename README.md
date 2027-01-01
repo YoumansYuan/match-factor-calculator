@@ -48,6 +48,6 @@ To add a machine, append an object to `TRUCKS` or `LOADERS` in `js/data/equipmen
 
 Planning-level estimates only. Calibrate cycle times, availability and road resistance against site time studies and dispatch data. Equipment names are trademarks of their respective owners; this project is independent and not affiliated with any manufacturer.
 
-## License
+## Copyright
 
-MIT
+Copyright (c) 2026 Youmans Yuan. All rights reserved. The website is free to use; the code may not be copied, changed or redistributed without permission.
